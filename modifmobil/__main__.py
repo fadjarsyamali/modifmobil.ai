@@ -5,6 +5,7 @@
   render  <post_dir>     render slide carousel               -> out/slide_XX.jpg + preview.jpg
   caption <post_dir>     caption + hashtag + alt text        -> out/caption.txt, out/hashtags.txt
   build   <post_dir>     render + caption sekaligus
+  grid    <post_dir>     foto + garis koordinat 0..1         -> out/grid/ (untuk isi `box` crop detail)
   brandkit               foto profil, cover highlight, brand sheet -> brand/kit/
   demo                   buat post contoh dengan gambar placeholder lalu build
 """
@@ -40,7 +41,7 @@ def main(argv=None):
     im.add_argument("slug")
     _car_args(im)
 
-    for name in ("render", "caption", "build"):
+    for name in ("render", "caption", "build", "grid"):
         s = sub.add_parser(name)
         s.add_argument("post_dir")
         if name in ("caption", "build"):
@@ -81,6 +82,10 @@ def main(argv=None):
         a.post_dir, a.variant, a.cmd = str(demo_post(brand)), 0, "build"
 
     post = load_post(a.post_dir, brand)
+    if a.cmd == "grid":
+        from .grid import write_grids
+        print(f"Grid      : {write_grids(post)}  (baca x di atas, y di kiri -> box: [x0, y0, x1, y1])")
+        return
     if a.cmd in ("render", "build"):
         from .carousel import render_post
         paths = render_post(post)

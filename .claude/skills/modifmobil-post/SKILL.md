@@ -13,8 +13,9 @@ Brand kit (warna, font, nama sisi, gaya, bank hashtag) di `brand/brand.yaml` —
 
 ## Struktur carousel (jangan diubah tanpa diminta)
 1. Slide 1 — teaser collage: BEFORE (atas) vs AFTER (bawah), sambungan miring oranye, judul besar.
-2. Slide 2–6 — zoom fokus per sisi: depan, depan_samping, samping, belakang, belakang_samping.
-3. Slide terakhir — spek lengkap + CTA.
+2. Per sisi yang ada fotonya (depan, depan_samping, samping, belakang, belakang_samping),
+   masing-masing diikuti slide DETAIL (crop zoom dari foto yang sama: BEFORE atas, AFTER bawah).
+3. Slide terakhir — spek lengkap + CTA. Maksimal 20 slide.
 
 ## Alur kerja
 1. **Masukkan gambar user**:
@@ -28,9 +29,16 @@ Brand kit (warna, font, nama sisi, gaya, bank hashtag) di `brand/brand.yaml` —
    dan `mods` — hanya modif yang **benar-benar terlihat** di gambar. Tiap modif: `part` + `detail`
    (Indonesia, pendek, muat 1 baris) + `angles` (sisi tempat modif terlihat, 1–4 per sisi).
    Jangan mengarang merek part; sebut tipenya (mis. "velg 6-spoke bronze"). Kalau user memberi spek, pakai spek itu.
+   **Slide detail** (`details:` di post.yaml) — wajib kalau fotonya sedikit (mis. cuma depan & belakang):
+   jalankan `python -m modifmobil grid posts/<slug>`, **lihat** `out/grid/after_<sisi>.jpg`, lalu isi `box`
+   [x0, y0, x1, y1] tepat di sekitar part yang dimodif (lampu, grille/bumper, velg, spoiler, knalpot/diffuser).
+   Cek juga grid BEFORE; kalau posisinya beda, isi `before_box`. 2–3 detail per sisi sudah cukup.
+   Hapus contoh detail dari template yang tidak sesuai foto.
+   **Percantik**: `enhance: punchy` (default). Foto sudah bagus/gelap → `natural`; mood malam → `cinematic`.
 3. **Build**: `python -m modifmobil build posts/<slug>` → `out/slide_XX.jpg`, `out/preview.jpg`, `out/caption.txt`, `out/hashtags.txt`.
 4. **Cek visual** `out/preview.jpg` (dan slide yang meragukan). Kalau mobil terpotong/terlalu kecil, atur
-   `angles.<sisi>.focus` [x, y 0..1] dan `zoom` (≥1; 1 = tanpa zoom) di post.yaml, lalu `render` ulang.
+   `angles.<sisi>.focus` [x, y 0..1] dan `zoom` (≥1), atau `box`, atau `fit: contain`, lalu `render` ulang.
+   Kalau crop detail meleset dari part-nya, perbaiki `box` dan render ulang sampai pas.
    Kalau cover kurang pas, ganti `cover.angle`.
 5. **Caption**: hasil template sudah siap pakai; `--variant N` memberi variasi lain. Kalau user minta lebih kreatif,
    tulis ulang: hook 1 baris, bahasa santai anak otomotif Indonesia, daftar spek, ajakan geser, pertanyaan untuk

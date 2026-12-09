@@ -9,6 +9,9 @@ handle: "@modifmobil.ai"
 tagline: "Modif mobil impian, dirender AI"
 disclaimer: "AI CONCEPT RENDER"        # label kecil di setiap slide (transparansi konten AI)
 
+# Auto-enhance foto: off | natural | punchy | cinematic  (bisa ditimpa per post di post.yaml)
+enhance: punchy
+
 # Ukuran carousel Instagram (portrait 4:5 = paling besar di feed)
 canvas:
   width: 1080

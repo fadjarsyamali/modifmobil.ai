@@ -50,16 +50,44 @@ mods:
     detail: Dual tip titanium
     angles: [belakang]
 
-# Atur zoom per sisi (opsional). focus = titik fokus [x, y] 0..1, zoom >= 1
+enhance: punchy           # percantik foto: off | natural | punchy | cinematic
+
+# Atur crop per sisi (opsional):
+#   focus [x, y] 0..1 + zoom >= 1   -> zoom ke titik tertentu
+#   box [x0, y0, x1, y1] 0..1       -> crop area persis (lihat out/grid/ untuk koordinat)
+#   fit: contain                    -> seluruh foto tampil (latar blur), mobil tidak terpotong
 angles:
-  depan:            {{ focus: [0.5, 0.55], zoom: 1.3 }}
-  depan_samping:    {{ focus: [0.5, 0.55], zoom: 1.2 }}
-  samping:          {{ focus: [0.5, 0.6],  zoom: 1.15 }}
-  belakang:         {{ focus: [0.5, 0.55], zoom: 1.3 }}
-  belakang_samping: {{ focus: [0.5, 0.55], zoom: 1.2 }}
+  depan:            {{ focus: [0.5, 0.5], zoom: 1.0 }}
+  depan_samping:    {{ focus: [0.5, 0.5], zoom: 1.0 }}
+  samping:          {{ fit: contain }}
+  belakang:         {{ focus: [0.5, 0.5], zoom: 1.0 }}
+  belakang_samping: {{ focus: [0.5, 0.5], zoom: 1.0 }}
+
+# Slide DETAIL: crop zoom dari foto yang sama (BEFORE atas, AFTER bawah, area sama).
+# Cocok kalau fotomu sedikit (mis. cuma depan & belakang).
+# Cari koordinat box: python -m modifmobil grid posts/{slug}  -> buka out/grid/*.jpg
+# Kalau framing before & after beda, isi before_box terpisah.
+details:
+  - from: depan
+    label: Lampu depan
+    box: [0.05, 0.35, 0.50, 0.65]
+    mods: [Lampu]                 # nama part dari daftar mods (boleh lebih dari satu)
+  - from: depan
+    label: Bumper & grille
+    box: [0.15, 0.50, 0.85, 0.85]
+    mods: [Bumper depan]
+  - from: belakang
+    label: Spoiler
+    box: [0.15, 0.20, 0.85, 0.50]
+    mods: [Spoiler]
+  - from: belakang
+    label: Knalpot
+    box: [0.45, 0.60, 0.95, 0.90]
+    mods: [Knalpot]
+    # note: "Suaranya ngebass halus"  # teks bebas tambahan
 
 cover:
-  angle: depan_samping    # sisi yang dipakai untuk collage teaser slide 1
+  angle: depan_samping    # sisi untuk collage slide 1 (kalau fotonya tidak ada, otomatis pilih sisi lain)
 outro:
   enabled: true
   cta: "Mau mobilmu dimodif AI?"

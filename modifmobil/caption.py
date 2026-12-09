@@ -73,8 +73,10 @@ def build_caption(post: Post, variant: int = 0) -> dict:
         lines += ["", "🔧 Spek modif:"]
         lines += [f"• {m['part']}: {m.get('detail', '')}".rstrip(": ") for m in post.mods]
     angles = [b.angle(k)["label"].title() for k in post.angle_keys]
+    details = [str(d.get("label", "")).title() for d in (post.data.get("details") or [])
+               if d.get("from") in post.angle_keys and d.get("box")]
     if angles:
-        lines += ["", f"👉 Geser buat lihat detail: {', '.join(angles)}."]
+        lines += ["", f"👉 Geser buat lihat {', '.join(angles + details)}."]
     lines += ["", rng.choice(QUESTIONS).format(**fmt), rng.choice(CTAS).format(**fmt)]
     lines += ["", f"⚠️ Ini konsep visual hasil AI, bukan foto modifikasi asli."]
 

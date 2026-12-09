@@ -1,8 +1,9 @@
 """Render the Instagram carousel for one post.
 
-Slide 1  : teaser collage — BEFORE (atas) vs AFTER (bawah), sambungan miring
-Slide 2-6: zoom fokus tiap sisi (depan, depan samping, samping, belakang, belakang samping)
-Slide 7  : spek lengkap + call to action
+Slide 1   : teaser collage — BEFORE (atas) vs AFTER (bawah), sambungan miring
+Slide 2.. : tiap sisi yang ada fotonya (depan, depan samping, samping, belakang, belakang samping),
+            masing-masing diikuti slide DETAIL (crop zoom dari foto yang sama, mis. lampu / knalpot)
+Terakhir  : spek lengkap + call to action
 """
 from __future__ import annotations
 
@@ -10,9 +11,10 @@ from pathlib import Path
 
 from PIL import Image, ImageDraw
 
+from . import enhance as fx
 from .brand import Post
-from .draw import (chip, draw_text, cover_crop, fit_font, grade, shadowed_paste, text_w,
-                   vertical_gradient, wrap)
+from .draw import (chip, contain_blur, cover_crop, draw_text, fit_font, grade, shadowed_paste,
+                   text_w, vertical_gradient, wrap)
 
 M = 64  # outer margin
 
@@ -44,9 +46,29 @@ def _footer(post: Post, img: Image.Image, swipe: bool = True):
                fill=b.color("accent2"), anchor="rs")
 
 
+def _preset(post: Post) -> str:
+    return str(post.data.get("enhance") or post.brand.data.get("enhance", "punchy"))
+
+
 def _open(post: Post, state: str, angle: str) -> Image.Image | None:
+    """Load + auto-enhance once per post."""
     p = post.image(state, angle)
-    return Image.open(p) if p else None
+    if not p:
+        return None
+    cache = post.__dict__.setdefault("_img_cache", {})
+    if p not in cache:
+        cache[p] = fx.enhance(Image.open(p), _preset(post))
+    return cache[p]
+
+
+def _shot(post: Post, img: Image.Image, w: int, h: int, focus=(0.5, 0.5), zoom=1.0, box=None,
+          fit: str = "cover") -> Image.Image:
+    """Crop/fit a photo into a w x h slot, sharpen, vignette."""
+    if fit == "contain":
+        out = contain_blur(img, w, h, box=box)
+    else:
+        out = cover_crop(img, w, h, focus=focus, zoom=zoom, box=box)
+    return fx.vignette(out, _preset(post))
 
 
 # --------------------------------------------------------------------------- cover
@@ -54,7 +76,10 @@ def render_cover(post: Post, total: int) -> Image.Image:
     b = post.brand
     W, H = b.W, b.H
     cover_cfg = post.data.get("cover") or {}
-    angle = cover_cfg.get("angle") or ("depan_samping" if "depan_samping" in post.angle_keys else post.angle_keys[0])
+    keys = post.angle_keys
+    angle = cover_cfg.get("angle")
+    if angle not in keys:  # not set, or no photo for it -> best available
+        angle = next(k for k in ("depan_samping", "depan", "samping", "belakang_samping", "belakang", *keys) if k in keys)
     before = _open(post, "before", angle) or _open(post, "after", angle)
     after = _open(post, "after", angle)
 
@@ -62,13 +87,15 @@ def render_cover(post: Post, total: int) -> Image.Image:
     seam_l, seam_r = 690, 600     # seam y at left/right edge (miring)
     half_h = 760
 
-    bf = cover_crop(before, W, half_h, focus=cover_cfg.get("before_focus", (0.5, 0.5)),
-                    zoom=cover_cfg.get("before_zoom", 1.0))
+    bf = _shot(post, before, W, half_h, focus=cover_cfg.get("before_focus", (0.5, 0.5)),
+               zoom=cover_cfg.get("before_zoom", 1.0), box=cover_cfg.get("before_box"),
+               fit=cover_cfg.get("fit", "cover"))
     bf = grade(bf, saturation=0.35, brightness=0.8, contrast=0.95)   # stok = kusam
     img.paste(bf, (0, 0))
 
-    af = cover_crop(after, W, H - seam_r + 40, focus=cover_cfg.get("after_focus", (0.5, 0.5)),
-                    zoom=cover_cfg.get("after_zoom", 1.0))
+    af = _shot(post, after, W, H - seam_r + 40, focus=cover_cfg.get("after_focus", (0.5, 0.5)),
+               zoom=cover_cfg.get("after_zoom", 1.0), box=cover_cfg.get("after_box"),
+               fit=cover_cfg.get("fit", "cover"))
     af = grade(af, saturation=1.12, contrast=1.06)
     mask = Image.new("L", (W, H), 0)
     ImageDraw.Draw(mask).polygon([(0, seam_l), (W, seam_r), (W, H), (0, H)], fill=255)
@@ -110,67 +137,104 @@ def render_cover(post: Post, total: int) -> Image.Image:
     return img
 
 
-# --------------------------------------------------------------------------- angle slides
-def render_angle(post: Post, angle_key: str, idx: int, total: int) -> Image.Image:
+# --------------------------------------------------------------------------- views
+def _views(post: Post) -> list[dict]:
+    """One view per angle photo, each followed by its detail crops."""
+    views = []
+    details = post.data.get("details") or []
+    for key in post.angle_keys:
+        a, cfg = post.brand.angle(key), post.angle_cfg(key)
+        views.append(dict(src=key, label=a["label"], en=a["en"], mods=post.mods_for(key),
+                          layout=cfg.get("layout") or post.data.get("layout", "inset"),
+                          focus=tuple(cfg.get("focus", (0.5, 0.5))), zoom=float(cfg.get("zoom", 1.0)),
+                          box=cfg.get("box"), before_box=cfg.get("before_box"), fit=cfg.get("fit", "cover")))
+        for det in details:
+            if det.get("from") != key or not det.get("box"):
+                continue
+            views.append(dict(src=key, label=str(det.get("label", "DETAIL")).upper(),
+                              en=str(det.get("en") or f"DETAIL \u2022 {a['en']}").upper(),
+                              mods=_detail_mods(post, det), layout=det.get("layout", "split"),
+                              focus=(0.5, 0.5), zoom=1.0, box=det["box"],
+                              before_box=det.get("before_box", det["box"]), fit=det.get("fit", "cover")))
+    unknown = [d.get("from") for d in details if d.get("from") not in post.angle_keys]
+    if unknown:
+        print(f"  ! detail dilewati, tidak ada foto AFTER untuk sisi: {', '.join(map(str, unknown))}")
+    return views
+
+
+def _detail_mods(post: Post, det: dict) -> list[dict]:
+    names = [str(n).lower() for n in (det.get("mods") or [])]
+    mods = [m for m in post.mods if m["part"].lower() in names]
+    if det.get("note"):
+        mods.append({"part": "", "detail": det["note"]})
+    return mods
+
+
+def render_view(post: Post, v: dict, idx: int, total: int) -> Image.Image:
     b = post.brand
     W, H = b.W, b.H
-    a = b.angle(angle_key)
-    cfg = post.angle_cfg(angle_key)
-    layout = cfg.get("layout") or post.data.get("layout", "inset")
-    focus = tuple(cfg.get("focus", (0.5, 0.55)))
-    zoom = float(cfg.get("zoom", 1.25))
-    after = _open(post, "after", angle_key)
-    before = _open(post, "before", angle_key)
+    after = _open(post, "after", v["src"])
+    before = _open(post, "before", v["src"])
+    mods = v["mods"][:4]
+    split = v["layout"] == "split" and before is not None
 
     img = _canvas(post)
-    if layout == "split" and before is not None:
-        top_h = 520
-        bf = grade(cover_crop(before, W, top_h, focus, zoom), saturation=0.35, brightness=0.8)
+    if split:
+        top_h, bot_h = 520, 560
+        bf = grade(_shot(post, before, W, top_h, v["focus"], v["zoom"], v["before_box"], v["fit"]),
+                   saturation=0.35, brightness=0.8)
         img.paste(bf, (0, 0))
-        af = grade(cover_crop(after, W, H - top_h, focus, zoom), saturation=1.1, contrast=1.05)
+        af = grade(_shot(post, after, W, bot_h, v["focus"], v["zoom"], v["box"], v["fit"]),
+                   saturation=1.1, contrast=1.05)
         img.paste(af, (0, top_h))
+        img.alpha_composite(vertical_gradient(W, 200, b.color("bg"), 190, 0), (0, 0))
         d = ImageDraw.Draw(img)
         d.rectangle((0, top_h - 5, W, top_h + 5), fill=b.color("accent"))
         chip(d, (M, top_h - 80), "BEFORE", b.font("display", 44), b.color("before"), b.color("text"))
         chip(d, (W - M, top_h + 26), "AFTER", b.font("display", 44), b.color("accent"), b.color("bg"), anchor="ra")
+        panel_top = top_h + bot_h - 120
+        img.alpha_composite(vertical_gradient(W, 120, b.color("bg"), 0, 255), (0, panel_top))
+        ImageDraw.Draw(img).rectangle((0, top_h + bot_h, W, H), fill=b.color("bg"))
     else:
-        af = grade(cover_crop(after, W, H, focus, zoom), saturation=1.1, contrast=1.05)
+        af = grade(_shot(post, after, W, H, v["focus"], v["zoom"], v["box"], v["fit"]),
+                   saturation=1.1, contrast=1.05)
         img.paste(af, (0, 0))
+        img.alpha_composite(vertical_gradient(W, 420 if before else 260, b.color("bg"), 200, 0), (0, 0))
         if before is not None:
             iw, ih = 330, 230
-            thumb = grade(cover_crop(before, iw, ih, (0.5, 0.5), 1.0), saturation=0.4, brightness=0.85)
-            img.alpha_composite(vertical_gradient(W, 420, b.color("bg"), 200, 0), (0, 0))
+            thumb = grade(_shot(post, before, iw, ih, box=v["before_box"]), saturation=0.4, brightness=0.85)
             shadowed_paste(img, thumb, (W - M - iw - 12, 150), border=6, border_color=b.color("text"))
             d = ImageDraw.Draw(img)
             chip(d, (W - M - iw - 12 - 14, 150 + ih - 20), "BEFORE", b.font("display", 34),
                  b.color("before"), b.color("text"), pad=(14, 6))
-
-    # bottom panel: angle label + mod callouts
-    mods = post.mods_for(angle_key)
-    panel_h = 560 + 64 * min(len(mods), 4)
-    img.alpha_composite(vertical_gradient(W, panel_h, b.color("bg"), 0, 250), (0, H - panel_h))
-    if layout != "split" and before is None:
-        img.alpha_composite(vertical_gradient(W, 260, b.color("bg"), 200, 0), (0, 0))
+        panel_h = 560 + 64 * len(mods)
+        img.alpha_composite(vertical_gradient(W, panel_h, b.color("bg"), 0, 250), (0, H - panel_h))
     d = ImageDraw.Draw(img)
 
-    y = H - M - 70 - 64 * min(len(mods), 4) - 150
-    draw_text(d, (M, y), a["en"], b.font("label", 30, "SemiBold"), fill=b.color("accent"))
-    lf = fit_font(d, a["label"], lambda s: b.font("display", s), W - 2 * M, 118, 60)
-    draw_text(d, (M, y + 36), a["label"], lf, fill=b.color("text"))
+    # label + numbered mod callouts (bottom)
+    label_size = 96 if split else 118
+    y = H - M - 70 - 64 * len(mods) - (label_size + 32)
+    if split:
+        y = max(y, 520 + 560 - 60)
+    draw_text(d, (M, y), v["en"], b.font("label", 30, "SemiBold"), fill=b.color("accent"))
+    lf = fit_font(d, v["label"], lambda s: b.font("display", s), W - 2 * M, label_size, 50)
+    draw_text(d, (M, y + 36), v["label"], lf, fill=b.color("text"))
     y += 36 + lf.size + 6
 
     nf, pf, df = b.font("label", 26, "Bold"), b.font("body", 30, "Bold"), b.font("body", 30, "Regular")
-    for n, m in enumerate(mods[:4], 1):
+    for n, m in enumerate(mods, 1):
+        if y > H - M - 60:
+            break
         bx = chip(d, (M, y + 2), f"{n}", nf, b.color("accent2"), b.color("bg"), pad=(12, 4), radius=4)
         x = bx[2] + 18
-        part = f"{m['part']}  "
+        part = f"{m['part']}  " if m.get("part") else ""
         draw_text(d, (x, y), part, pf, fill=b.color("text"))
         x += text_w(d, part, pf)
         detail = m.get("detail", "")
         if text_w(d, detail, df) > W - M - x:
-            while detail and text_w(d, detail + "…", df) > W - M - x:
+            while detail and text_w(d, detail + "\u2026", df) > W - M - x:
                 detail = detail[:-1]
-            detail = detail.rstrip() + "…"
+            detail = detail.rstrip() + "\u2026"
         draw_text(d, (x, y), detail, df, fill=b.color("muted"))
         y += 64
 
@@ -185,9 +249,11 @@ def render_outro(post: Post, idx: int, total: int) -> Image.Image:
     W, H = b.W, b.H
     img = _canvas(post)
     keys = post.angle_keys
-    hero_key = (post.data.get("outro") or {}).get("angle") or (keys[-1] if keys else None)
+    hero_key = (post.data.get("outro") or {}).get("angle")
+    if hero_key not in keys:
+        hero_key = keys[-1] if keys else None
     if hero_key:
-        hero = grade(cover_crop(_open(post, "after", hero_key), W, 520), saturation=1.05)
+        hero = grade(_shot(post, _open(post, "after", hero_key), W, 520), saturation=1.05)
         img.paste(hero, (0, 0))
         img.alpha_composite(vertical_gradient(W, 520, b.color("bg"), 140, 255), (0, 0))
     d = ImageDraw.Draw(img)
@@ -234,10 +300,13 @@ def render_post(post: Post, out_dir: Path | None = None) -> list[Path]:
     for old in out_dir.glob("slide_*.jpg"):
         old.unlink()
     with_outro = (post.data.get("outro") or {}).get("enabled", True)
-    total = 1 + len(keys) + (1 if with_outro else 0)
+    views = _views(post)
+    total = 1 + len(views) + (1 if with_outro else 0)
+    if total > 20:
+        print(f"  ! {total} slide — Instagram maksimal 20 per carousel. Kurangi detail.")
 
     slides = [render_cover(post, total)]
-    slides += [render_angle(post, k, i, total) for i, k in enumerate(keys, 2)]
+    slides += [render_view(post, v, i, total) for i, v in enumerate(views, 2)]
     if with_outro:
         slides.append(render_outro(post, total, total))
 

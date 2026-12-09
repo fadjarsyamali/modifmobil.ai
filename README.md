@@ -10,8 +10,11 @@ toolkit ini menyusun **carousel 4:5 (1080×1350)**, **caption**, **hashtag** dan
 | Slide | Isi |
 |---|---|
 | 1 | **Teaser**: collage BEFORE (atas) vs AFTER (bawah), judul besar, "GESER →" |
-| 2–6 | **Zoom fokus per sisi**: depan, depan samping, samping, belakang, belakang samping — foto AFTER full + thumbnail BEFORE + poin modif bernomor |
-| 7 | **Spek lengkap + CTA** (DM foto mobilmu, save, follow) |
+| 2.. | **Per sisi yang ada fotonya**: depan, depan samping, samping, belakang, belakang samping — foto AFTER full + thumbnail BEFORE + poin modif bernomor |
+| (detail) | **Slide detail** setelah tiap sisi: crop zoom dari foto yang sama (mis. lampu, bumper, spoiler, knalpot) — BEFORE atas, AFTER bawah |
+| terakhir | **Spek lengkap + CTA** (DM foto mobilmu, save, follow) |
+
+Cuma punya foto depan & belakang? Cukup — dengan slide detail jadinya tetap ±8 slide.
 
 ## Instalasi
 ```bash
@@ -38,6 +41,22 @@ python -m modifmobil build posts/civic-fd-stance        # -> out/slide_01..07.jp
 ```
 Cek `out/preview.jpg`. Kalau mobil kepotong, atur `focus`/`zoom` per sisi di `post.yaml` lalu
 `python -m modifmobil render posts/<slug>`. Caption lain: `python -m modifmobil caption posts/<slug> --variant 2`.
+
+## Crop & percantik foto
+Diatur di `post.yaml`:
+
+| Opsi | Fungsi |
+|---|---|
+| `enhance: punchy` | Auto-percantik: kontras, warna, ketajaman, vignette. Pilihan `off`, `natural`, `punchy`, `cinematic` |
+| `angles.<sisi>.focus` + `zoom` | Zoom ke titik tertentu (`focus: [x, y]` 0..1, `zoom` ≥ 1) |
+| `angles.<sisi>.box` | Crop area persis: `[x0, y0, x1, y1]` (0..1) |
+| `angles.<sisi>.fit: contain` | Seluruh foto tampil dengan latar blur — mobil tidak terpotong |
+| `details:` | Slide detail: `from` (sisi), `label`, `box`, `mods` (nama part), opsional `before_box`, `note` |
+
+Untuk mencari angka `box`, jalankan `python -m modifmobil grid posts/<slug>` lalu buka `out/grid/*.jpg`:
+foto diberi garis koordinat 0.1–0.9 (x di atas, y di kiri). Contoh: lampu kiri di x 0.1–0.4, y 0.4–0.6 → `box: [0.1, 0.4, 0.4, 0.6]`.
+Foto kecil (mis. dari WhatsApp) otomatis dipertajam setelah diperbesar, tapi kirim versi resolusi tertinggi kalau bisa
+(WhatsApp: kirim sebagai *Dokumen* agar tidak dikompres).
 
 ## Branding
 Semua di `brand/brand.yaml`: nama, handle, palet **Carbon & Nitro** (`#0E0E10` / `#FF4D00` / `#E8FF3A`),

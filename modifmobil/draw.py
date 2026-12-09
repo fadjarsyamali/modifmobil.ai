@@ -4,16 +4,65 @@ from __future__ import annotations
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter, ImageOps
 
 
-def cover_crop(img: Image.Image, w: int, h: int, focus=(0.5, 0.5), zoom: float = 1.0) -> Image.Image:
-    """Resize+crop `img` to fill w x h. `zoom` > 1 punches in around `focus` (x, y in 0..1)."""
+def _region(iw: int, ih: int, box, aspect: float):
+    """Pixel crop for normalized `box` [x0, y0, x1, y1], grown (never shrunk) to `aspect`
+    so the chosen area stays fully visible, then shifted back inside the image."""
+    x0, y0, x1, y1 = box
+    bw, bh = max((x1 - x0) * iw, 8), max((y1 - y0) * ih, 8)
+    cx, cy = (x0 + x1) / 2 * iw, (y0 + y1) / 2 * ih
+    if bw / bh < aspect:
+        bw = bh * aspect
+    else:
+        bh = bw / aspect
+    if bw > iw:  # too wide for the image: keep aspect, shrink to fit
+        bw, bh = iw, iw / aspect
+    if bh > ih:
+        bh, bw = ih, ih * aspect
+    left = min(max(cx - bw / 2, 0), iw - bw)
+    top = min(max(cy - bh / 2, 0), ih - bh)
+    return (round(left), round(top), round(left + bw), round(top + bh))
+
+
+def _sharpen_for(img: Image.Image, scale: float) -> Image.Image:
+    """Upscaled (low-res / WhatsApp) photos get extra crispness back."""
+    if scale <= 1.05:
+        return img.filter(ImageFilter.UnsharpMask(radius=1.2, percent=60, threshold=3))
+    return img.filter(ImageFilter.UnsharpMask(radius=min(1 + scale * 0.6, 3), percent=round(min(70 + 35 * scale, 170)),
+                                              threshold=2))
+
+
+def cover_crop(img: Image.Image, w: int, h: int, focus=(0.5, 0.5), zoom: float = 1.0, box=None,
+               sharpen: bool = True) -> Image.Image:
+    """Fill w x h. `box` = [x0,y0,x1,y1] (0..1) crops to that area (kept fully visible);
+    otherwise `zoom` > 1 punches in around `focus` (x, y in 0..1)."""
     img = ImageOps.exif_transpose(img).convert("RGB")
+    if box:
+        l, t, r, b = _region(img.width, img.height, box, w / h)
+        scale = w / (r - l)
+        out = img.crop((l, t, r, b)).resize((w, h), Image.LANCZOS)
+        return _sharpen_for(out, scale) if sharpen else out
     scale = max(w / img.width, h / img.height) * max(zoom, 1.0)
     rw, rh = round(img.width * scale), round(img.height * scale)
     img = img.resize((rw, rh), Image.LANCZOS)
     cx, cy = focus[0] * rw, focus[1] * rh
     left = min(max(cx - w / 2, 0), rw - w)
     top = min(max(cy - h / 2, 0), rh - h)
-    return img.crop((round(left), round(top), round(left) + w, round(top) + h))
+    out = img.crop((round(left), round(top), round(left) + w, round(top) + h))
+    return _sharpen_for(out, scale) if sharpen else out
+
+
+def contain_blur(img: Image.Image, w: int, h: int, box=None, dim: float = 0.45) -> Image.Image:
+    """Whole image (or box) fits inside w x h; empty space = blurred, darkened copy (no car cut off)."""
+    img = ImageOps.exif_transpose(img).convert("RGB")
+    if box:
+        x0, y0, x1, y1 = box
+        img = img.crop((round(x0 * img.width), round(y0 * img.height), round(x1 * img.width), round(y1 * img.height)))
+    bg = cover_crop(img, w, h, sharpen=False).resize((w // 8, h // 8)).filter(ImageFilter.GaussianBlur(6))
+    bg = ImageEnhance.Brightness(bg.resize((w, h), Image.BICUBIC)).enhance(dim)
+    scale = min(w / img.width, h / img.height)
+    fg = _sharpen_for(img.resize((round(img.width * scale), round(img.height * scale)), Image.LANCZOS), scale)
+    bg.paste(fg, ((w - fg.width) // 2, (h - fg.height) // 2))
+    return bg
 
 
 def grade(img: Image.Image, saturation=1.0, brightness=1.0, contrast=1.0) -> Image.Image:
