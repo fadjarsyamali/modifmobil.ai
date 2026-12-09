@@ -1,0 +1,86 @@
+# =============================================================
+#  BRAND KIT — @modifmobil.ai
+#  Semua tool membaca file ini. Ganti warna/font/hashtag di sini,
+#  lalu render ulang: semua slide otomatis ikut berubah.
+# =============================================================
+
+name: MODIFMOBIL.AI
+handle: "@modifmobil.ai"
+tagline: "Modif mobil impian, dirender AI"
+disclaimer: "AI CONCEPT RENDER"        # label kecil di setiap slide (transparansi konten AI)
+
+# Ukuran carousel Instagram (portrait 4:5 = paling besar di feed)
+canvas:
+  width: 1080
+  height: 1350
+
+# Palet: "Carbon & Nitro"
+colors:
+  bg: "#0E0E10"          # carbon black — latar utama
+  surface: "#1A1A1F"     # panel / kartu
+  text: "#F2F2F2"        # off-white
+  muted: "#8A8A93"       # teks sekunder
+  accent: "#FF4D00"      # nitro orange — warna identitas (AFTER, highlight)
+  accent2: "#E8FF3A"     # neon lime — aksen kecil (nomor, chip)
+  before: "#6B6B73"      # tag BEFORE (abu-abu = "stok/membosankan")
+
+# Font (semua lisensi OFL, sudah ada di brand/fonts)
+fonts:
+  display: brand/fonts/BebasNeue-Regular.ttf     # judul besar, label sisi
+  label: brand/fonts/Oswald-Variable.ttf         # tag, chip, angka
+  body: brand/fonts/Inter-Variable.ttf           # teks spek & keterangan
+
+# Urutan & nama sisi mobil untuk slide 2 dst.
+angles:
+  - key: depan
+    label: DEPAN
+    en: FRONT VIEW
+    prompt: "straight-on front view, camera at headlight height, centered"
+  - key: depan_samping
+    label: DEPAN SAMPING
+    en: FRONT 3/4 VIEW
+    prompt: "front three-quarter view from the driver side, 45 degrees, camera at waist height"
+  - key: samping
+    label: SAMPING
+    en: SIDE PROFILE
+    prompt: "full side profile view, perfectly perpendicular, camera at wheel-hub height"
+  - key: belakang
+    label: BELAKANG
+    en: REAR VIEW
+    prompt: "straight-on rear view, camera at taillight height, centered"
+  - key: belakang_samping
+    label: BELAKANG SAMPING
+    en: REAR 3/4 VIEW
+    prompt: "rear three-quarter view from the passenger side, 45 degrees, camera at waist height"
+
+# Gaya modif yang didukung (dipakai untuk caption, hashtag & prompt AI)
+styles:
+  stance:   { label: "Stance",        prompt: "stance build, slammed air suspension, aggressive negative camber, flush wide wheels" }
+  jdm:      { label: "JDM",           prompt: "clean JDM tuner build, Japanese aftermarket parts, period-correct details" }
+  offroad:  { label: "Offroad",       prompt: "overland offroad build, lift kit, all-terrain tires, roof rack, bull bar, auxiliary lights" }
+  widebody: { label: "Widebody",      prompt: "aggressive widebody kit with riveted fender flares, deep-dish wheels, low stance" }
+  luxury:   { label: "Luxury / VIP",  prompt: "VIP luxury build, chrome accents, deep lip wheels, lowered elegantly, tinted windows" }
+  rally:    { label: "Rally",         prompt: "rally-inspired build, mud flaps, light pod on hood, gravel tires, livery decals" }
+  racing:   { label: "Track / Racing",prompt: "time-attack track build, big front splitter, GT wing, canards, racing livery" }
+  retro:    { label: "Retro / Restomod", prompt: "tasteful restomod, classic lines kept, modern wheels and lighting, period paint" }
+
+# -------------------------------------------------------------
+#  HASHTAG
+#  Catatan: Instagram sejak akhir 2025 membatasi jumlah hashtag
+#  per post (laporan: maks 5). Kalau aturannya berubah, ganti
+#  max_hashtags. Sisa bank dipakai sebagai cadangan / rotasi.
+# -------------------------------------------------------------
+hashtags:
+  max_hashtags: 5
+  brand: ["#modifmobilai"]
+  niche: ["#modifikasimobil", "#modifmobil", "#mobilmodifikasi", "#otomotifindonesia",
+          "#carmodification", "#aicars", "#carconcept", "#beforeandafter", "#modifikasi"]
+  style:
+    stance:   ["#stance", "#stancenation", "#slammed", "#stanceindonesia"]
+    jdm:      ["#jdm", "#jdmindonesia", "#jdmlifestyle", "#jdmculture"]
+    offroad:  ["#offroad", "#offroadindonesia", "#overland", "#4x4indonesia"]
+    widebody: ["#widebody", "#widebodykit", "#bodykit"]
+    luxury:   ["#vipstyle", "#luxurycars", "#vip"]
+    rally:    ["#rally", "#rallycar", "#rallyindonesia"]
+    racing:   ["#trackcar", "#timeattack", "#racecar"]
+    retro:    ["#restomod", "#classiccar", "#mobilklasik"]
