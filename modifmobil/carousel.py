@@ -180,7 +180,8 @@ def render_view(post: Post, v: dict, idx: int, total: int) -> Image.Image:
 
     img = _canvas(post)
     if split:
-        top_h, bot_h = 520, 560
+        top_h = 520
+        bot_h = 560 - 64 * max(len(mods) - 1, 0)
         bf = grade(_shot(post, before, W, top_h, v["focus"], v["zoom"], v["before_box"], v["fit"]),
                    saturation=0.35, brightness=0.8)
         img.paste(bf, (0, 0))
@@ -215,7 +216,7 @@ def render_view(post: Post, v: dict, idx: int, total: int) -> Image.Image:
     label_size = 96 if split else 118
     y = H - M - 70 - 64 * len(mods) - (label_size + 32)
     if split:
-        y = max(y, 520 + 560 - 60)
+        y = max(y, 520 + bot_h - 60)
     draw_text(d, (M, y), v["en"], b.font("label", 30, "SemiBold"), fill=b.color("accent"))
     lf = fit_font(d, v["label"], lambda s: b.font("display", s), W - 2 * M, label_size, 50)
     draw_text(d, (M, y + 36), v["label"], lf, fill=b.color("text"))
@@ -264,15 +265,17 @@ def render_outro(post: Post, idx: int, total: int) -> Image.Image:
     draw_text(d, (M, y + 40), post.car_name.upper(), tf, fill=b.color("text"))
     y += 40 + tf.size + 24
 
-    pf, df = b.font("body", 30, "Bold"), b.font("body", 30, "Regular")
-    mods = post.mods[:9]
+    mods = post.mods[:12]
+    cta_top = H - M - 60 - 250
+    row = min(70, (cta_top - 30 - y) / max(len(mods), 1))
+    fs = 30 if row >= 62 else 26
+    pf, df = b.font("body", fs, "Bold"), b.font("body", fs, "Regular")
     for m in mods:
         d.line((M, y, W - M, y), fill=b.color("surface"), width=2)
-        y += 18
-        draw_text(d, (M, y), m["part"], pf, fill=b.color("text"))
-        detail = m.get("detail", "")
-        draw_text(d, (W - M, y), detail, df, fill=b.color("muted"), anchor="ra")
-        y += 52
+        ty = y + (row - fs) / 2 - 2
+        draw_text(d, (M, ty), m["part"], pf, fill=b.color("text"))
+        draw_text(d, (W - M, ty), m.get("detail", ""), df, fill=b.color("muted"), anchor="ra")
+        y += row
 
     # CTA card
     cy = H - M - 60 - 250

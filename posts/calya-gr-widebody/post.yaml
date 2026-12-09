@@ -1,0 +1,89 @@
+# ============ POST: calya-gr-widebody ============
+# Foto: before = Calya standar (abu-abu), after = konsep GR widebody (baby blue)
+# Hanya ada sisi depan_samping & belakang_samping -> ditambah 6 slide detail.
+
+car:
+  make: Toyota
+  model: Calya
+  year: 2022
+  color: Baby Blue
+
+title: "CALYA → GR WIDEBODY"
+subtitle: "Konsep modif • Toyota Calya"
+hook: "Mobil keluarga sejuta umat… tapi versi yang bikin orang minggir duluan. 😤🔥"
+
+layout: inset
+enhance: natural          # foto AI-nya sudah dramatis, cukup dirapikan tipis
+
+mods:
+  - part: Warna
+    detail: Baby blue solid
+    angles: [depan_samping]
+  - part: Body kit
+    detail: Widebody overfender + side skirt
+    angles: [depan_samping]
+  - part: Velg
+    detail: Multi-spoke gunmetal, kaliper merah
+    angles: [depan_samping]
+  - part: Suspensi
+    detail: Ceper, ban rapat ke spakbor
+  - part: Bumper depan
+    detail: Splitter, canard, aksen merah
+    angles: [depan_samping]
+  - part: Kap mesin
+    detail: Ventilasi ganda
+  - part: Sayap belakang
+    detail: GT wing swan-neck
+    angles: [belakang_samping]
+  - part: Lampu belakang
+    detail: LED bar menyambung
+    angles: [belakang_samping]
+  - part: Diffuser & knalpot
+    detail: Aksen merah, quad tip
+    angles: [belakang_samping]
+
+angles:
+  depan_samping:    { focus: [0.5, 0.6], zoom: 1.0, before_box: [0.04, 0.15, 0.97, 0.88] }
+  belakang_samping: { focus: [0.5, 0.6], zoom: 1.0, before_box: [0.04, 0.10, 0.97, 0.90] }
+
+details:
+  - from: depan_samping
+    label: Bumper & intercooler
+    box: [0.03, 0.52, 0.55, 0.68]
+    before_box: [0.47, 0.46, 0.97, 0.80]
+    mods: [Bumper depan]
+    note: "Front-mount intercooler + towing hook merah"
+  - from: depan_samping
+    label: Kap mesin
+    box: [0.10, 0.45, 0.58, 0.55]
+    before_box: [0.42, 0.32, 0.92, 0.50]
+    mods: [Kap mesin]
+  - from: depan_samping
+    label: Velg & overfender
+    box: [0.48, 0.51, 0.72, 0.68]
+    before_box: [0.33, 0.50, 0.54, 0.88]
+    mods: [Velg, Body kit]
+  - from: belakang_samping
+    label: Sayap GT
+    box: [0.42, 0.33, 0.97, 0.44]
+    before_box: [0.47, 0.10, 0.90, 0.27]
+    mods: [Sayap belakang]
+  - from: belakang_samping
+    label: Lampu belakang
+    box: [0.44, 0.46, 0.96, 0.55]
+    before_box: [0.43, 0.32, 0.96, 0.52]
+    mods: [Lampu belakang]
+  - from: belakang_samping
+    label: Diffuser & knalpot
+    box: [0.47, 0.59, 0.97, 0.68]
+    before_box: [0.47, 0.58, 0.97, 0.80]
+    mods: [Diffuser & knalpot]
+
+cover:
+  angle: depan_samping
+  before_box: [0.04, 0.15, 0.97, 0.88]
+  after_box: [0.02, 0.36, 0.98, 0.70]
+outro:
+  enabled: true
+  angle: belakang_samping
+  cta: "Mau mobilmu dimodif AI?"
