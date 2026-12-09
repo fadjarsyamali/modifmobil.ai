@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 .DS_Store
+
+# gambar mentah dari user (tidak di-commit)
+gambar/
