@@ -1,11 +1,10 @@
-# modifmobil.ai — toolkit konten Instagram
+# modifmobil.ai — toolkit carousel Instagram
 
-Toolkit untuk akun Instagram **@modifmobil.ai** (konsep modifikasi mobil hasil AI).
-Satu perintah menghasilkan: **carousel 4:5 (1080×1350)**, **caption**, **hashtag**, **alt text**,
-dan **prompt AI** untuk membuat gambar before/after yang konsisten di 5 sisi mobil.
+Toolkit untuk akun Instagram **@modifmobil.ai**. Kamu siapkan gambar **before** & **after**,
+toolkit ini menyusun **carousel 4:5 (1080×1350)**, **caption**, **hashtag** dan **alt text**.
 
 ![preview](posts/contoh-civic-fd/out/preview.jpg)
-*(contoh pakai gambar placeholder — ganti dengan gambar AI kamu)*
+*(contoh pakai gambar placeholder)*
 
 ## Struktur carousel
 | Slide | Isi |
@@ -19,28 +18,26 @@ dan **prompt AI** untuk membuat gambar before/after yang konsisten di 5 sisi mob
 pip install -r requirements.txt
 ```
 
+## Gambar yang dibutuhkan (maks 10)
+Satu pasang before/after untuk tiap sisi: **depan, depan samping, samping, belakang, belakang samping**.
+Sisi yang tidak ada fotonya otomatis dilewati. Format: JPG, PNG atau WEBP.
+
+Beri nama file yang mengandung **before/after** (atau sebelum/sesudah, stock/modif) dan **sisinya**
+(depan/front, depan samping/front 3-4, samping/side, belakang/rear, belakang samping/rear 3-4), misalnya:
+`before depan.jpg`, `after-front.jpg`, `sesudah belakang samping.png`.
+
 ## Alur kerja satu post
 ```bash
-# 1. buat folder post
-python -m modifmobil new civic-fd-stance --make Honda --model "Civic FD" --year 2008 --color "Taffeta White" --style stance
+# 1. masukkan folder gambar kamu (dinamai & disalin otomatis ke posts/<slug>/images)
+python -m modifmobil import ~/Downloads/civic civic-fd-stance --make Honda --model "Civic FD" --year 2008 --color "Taffeta White" --style stance
 
-# 2. edit posts/civic-fd-stance/post.yaml (daftar modif, sisi, judul)
+# 2. edit posts/civic-fd-stance/post.yaml: judul + daftar modif & di sisi mana terlihat
 
-# 3. bikin prompt AI per sisi
-python -m modifmobil prompts posts/civic-fd-stance      # -> out/prompts.md
-
-# 4. generate gambar di tool AI, simpan ke posts/civic-fd-stance/images/
-#    before_depan.jpg, after_depan.jpg, before_depan_samping.jpg, ... (5 sisi)
-
-# 5. render semua
+# 3. render slide + caption + hashtag
 python -m modifmobil build posts/civic-fd-stance        # -> out/slide_01..07.jpg, caption.txt, hashtags.txt
 ```
-Cek `out/preview.jpg`. Kalau mobil kepotong, atur `focus`/`zoom` per sisi di `post.yaml` lalu `render` lagi.
-Caption lain: `python -m modifmobil caption posts/<slug> --variant 2`.
-
-**Tips konsistensi gambar AI:** buat BEFORE dulu (atau pakai foto asli), lalu buat AFTER dengan
-model *image editing* (upload foto BEFORE + prompt "AFTER (image edit)"). Hasilnya jauh lebih
-konsisten — mobil, sudut, background sama — dibanding generate AFTER dari nol.
+Cek `out/preview.jpg`. Kalau mobil kepotong, atur `focus`/`zoom` per sisi di `post.yaml` lalu
+`python -m modifmobil render posts/<slug>`. Caption lain: `python -m modifmobil caption posts/<slug> --variant 2`.
 
 ## Branding
 Semua di `brand/brand.yaml`: nama, handle, palet **Carbon & Nitro** (`#0E0E10` / `#FF4D00` / `#E8FF3A`),
@@ -51,8 +48,9 @@ python -m modifmobil brandkit    # -> brand/kit/: foto profil, cover highlight, 
 ```
 
 ## Pakai dengan Claude Code
-Repo ini punya project skill `.claude/skills/modifmobil-post` — buka repo di Claude Code lalu cukup bilang
-*"buat post modif Avanza gaya offroad"*; Claude akan scaffold, isi spek, bikin prompt, render, dan menulis caption.
+Repo ini punya project skill `.claude/skills/modifmobil-post`. Kirim gambar-gambarmu ke Claude Code dan bilang
+*"buatkan post carousel dari gambar ini"* — Claude akan memilah before/after per sisi, mengisi spek modif dari
+gambar, me-render slide, dan menulis caption.
 
 ## Demo
 ```bash

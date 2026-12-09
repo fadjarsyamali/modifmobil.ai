@@ -1,10 +1,10 @@
 """CLI: python -m modifmobil <command> ...
 
   new <slug> [--make --model --year --color --style --title]   buat folder post baru
-  prompts <post_dir>     prompt AI before/after untuk 5 sisi  -> out/prompts.md
+  import <folder> <slug> [--make ...]   salin gambar kamu ke posts/<slug>/images (dinamai otomatis)
   render  <post_dir>     render slide carousel               -> out/slide_XX.jpg + preview.jpg
   caption <post_dir>     caption + hashtag + alt text        -> out/caption.txt, out/hashtags.txt
-  build   <post_dir>     prompts + render + caption sekaligus
+  build   <post_dir>     render + caption sekaligus
   brandkit               foto profil, cover highlight, brand sheet -> brand/kit/
   demo                   buat post contoh dengan gambar placeholder lalu build
 """
@@ -12,8 +12,18 @@ from __future__ import annotations
 
 import argparse
 import sys
+from pathlib import Path
 
-from .brand import load_brand, load_post
+from .brand import ROOT, load_brand, load_post
+
+
+def _car_args(p):
+    p.add_argument("--make", default="Honda")
+    p.add_argument("--model", default="Civic")
+    p.add_argument("--year", default=2010)
+    p.add_argument("--color", default="white")
+    p.add_argument("--style", default="jdm")
+    p.add_argument("--title")
 
 
 def main(argv=None):
@@ -23,14 +33,14 @@ def main(argv=None):
 
     n = sub.add_parser("new")
     n.add_argument("slug")
-    n.add_argument("--make", default="Honda")
-    n.add_argument("--model", default="Civic")
-    n.add_argument("--year", default=2010)
-    n.add_argument("--color", default="white")
-    n.add_argument("--style", default="jdm")
-    n.add_argument("--title")
+    _car_args(n)
 
-    for name in ("prompts", "render", "caption", "build"):
+    im = sub.add_parser("import")
+    im.add_argument("folder")
+    im.add_argument("slug")
+    _car_args(im)
+
+    for name in ("render", "caption", "build"):
         s = sub.add_parser(name)
         s.add_argument("post_dir")
         if name in ("caption", "build"):
@@ -41,10 +51,26 @@ def main(argv=None):
     a = p.parse_args(argv)
     brand = load_brand()
 
-    if a.cmd == "new":
-        from .scaffold import new_post
-        d = new_post(a.slug, a.make, a.model, a.year, a.color, a.style, a.title)
-        print(f"Post baru: {d}/post.yaml  (isi lalu jalankan: python -m modifmobil prompts {d})")
+    if a.cmd in ("new", "import"):
+        from .scaffold import new_post, slugify
+        d = ROOT / "posts" / slugify(a.slug)
+        if not (d / "post.yaml").exists():
+            new_post(a.slug, a.make, a.model, a.year, a.color, a.style, a.title)
+            print(f"Post baru : {d/'post.yaml'}")
+        if a.cmd == "import":
+            from .importer import import_images
+            done, skipped = import_images(Path(a.folder), d, brand)
+            for (state, angle), src in sorted(done.items()):
+                print(f"  {state:6} {angle:17} <- {src.name}")
+            if skipped:
+                print("  ! tidak dikenali / dobel (ganti nama file, mis. 'after_depan.jpg'):")
+                for s in skipped:
+                    print(f"      {s.name}")
+            missing = [f"{s}_{k['key']}" for k in brand.angles for s in ("before", "after")
+                       if (s, k["key"]) not in done and not any((d / "images").glob(f"{s}_{k['key']}.*"))]
+            if missing:
+                print(f"  ! belum ada: {', '.join(missing)}")
+        print(f"Lanjut    : isi {d/'post.yaml'} (mobil & daftar modif), lalu: python -m modifmobil build posts/{d.name}")
         return
     if a.cmd == "brandkit":
         from .brandkit import write_brandkit
@@ -55,9 +81,6 @@ def main(argv=None):
         a.post_dir, a.variant, a.cmd = str(demo_post(brand)), 0, "build"
 
     post = load_post(a.post_dir, brand)
-    if a.cmd in ("prompts", "build"):
-        from .prompts import write_prompts
-        print(f"Prompt AI : {write_prompts(post)}")
     if a.cmd in ("render", "build"):
         from .carousel import render_post
         paths = render_post(post)

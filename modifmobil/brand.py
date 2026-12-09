@@ -46,7 +46,7 @@ class Brand:
         raise KeyError(f"Sisi '{key}' tidak ada di brand.yaml (pilihan: {[a['key'] for a in self.angles]})")
 
     def style(self, key: str) -> dict:
-        return self.data["styles"].get(key, {"label": key.title(), "prompt": key})
+        return self.data["styles"].get(key, {"label": key.title()})
 
 
 @lru_cache(maxsize=None)

@@ -35,34 +35,29 @@ angles:
   - key: depan
     label: DEPAN
     en: FRONT VIEW
-    prompt: "straight-on front view, camera at headlight height, centered"
   - key: depan_samping
     label: DEPAN SAMPING
     en: FRONT 3/4 VIEW
-    prompt: "front three-quarter view from the driver side, 45 degrees, camera at waist height"
   - key: samping
     label: SAMPING
     en: SIDE PROFILE
-    prompt: "full side profile view, perfectly perpendicular, camera at wheel-hub height"
   - key: belakang
     label: BELAKANG
     en: REAR VIEW
-    prompt: "straight-on rear view, camera at taillight height, centered"
   - key: belakang_samping
     label: BELAKANG SAMPING
     en: REAR 3/4 VIEW
-    prompt: "rear three-quarter view from the passenger side, 45 degrees, camera at waist height"
 
-# Gaya modif yang didukung (dipakai untuk caption, hashtag & prompt AI)
+# Gaya modif yang didukung (dipakai untuk label slide, caption & hashtag)
 styles:
-  stance:   { label: "Stance",        prompt: "stance build, slammed air suspension, aggressive negative camber, flush wide wheels" }
-  jdm:      { label: "JDM",           prompt: "clean JDM tuner build, Japanese aftermarket parts, period-correct details" }
-  offroad:  { label: "Offroad",       prompt: "overland offroad build, lift kit, all-terrain tires, roof rack, bull bar, auxiliary lights" }
-  widebody: { label: "Widebody",      prompt: "aggressive widebody kit with riveted fender flares, deep-dish wheels, low stance" }
-  luxury:   { label: "Luxury / VIP",  prompt: "VIP luxury build, chrome accents, deep lip wheels, lowered elegantly, tinted windows" }
-  rally:    { label: "Rally",         prompt: "rally-inspired build, mud flaps, light pod on hood, gravel tires, livery decals" }
-  racing:   { label: "Track / Racing",prompt: "time-attack track build, big front splitter, GT wing, canards, racing livery" }
-  retro:    { label: "Retro / Restomod", prompt: "tasteful restomod, classic lines kept, modern wheels and lighting, period paint" }
+  stance:   { label: "Stance" }
+  jdm:      { label: "JDM" }
+  offroad:  { label: "Offroad" }
+  widebody: { label: "Widebody" }
+  luxury:   { label: "Luxury / VIP" }
+  rally:    { label: "Rally" }
+  racing:   { label: "Track / Racing" }
+  retro:    { label: "Retro / Restomod" }
 
 # -------------------------------------------------------------
 #  HASHTAG

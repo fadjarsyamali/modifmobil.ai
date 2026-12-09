@@ -11,10 +11,10 @@ from .brand import ROOT, Brand
 TEMPLATE = """\
 # ============ POST: {slug} ============
 # 1) Isi data mobil & daftar modif di bawah
-# 2) python -m modifmobil prompts posts/{slug}   -> out/prompts.md (prompt AI per sisi)
-# 3) Taruh gambar di images/: before_<sisi>.jpg & after_<sisi>.jpg
+# 2) Taruh gambar di images/: before_<sisi>.jpg & after_<sisi>.jpg
 #    sisi: depan, depan_samping, samping, belakang, belakang_samping
-# 4) python -m modifmobil build posts/{slug}     -> slide, caption, hashtag
+#    (atau: python -m modifmobil import <folder-gambar> {slug})
+# 3) python -m modifmobil build posts/{slug}     -> slide, caption, hashtag
 
 car:
   make: {make}
@@ -27,38 +27,27 @@ title: "{title}"          # judul besar slide 1
 subtitle: ""              # kosong = otomatis "Konsep <gaya> • <mobil>"
 # hook: ""                # kalimat pertama caption (kosong = otomatis)
 
-scene:                    # dipakai di prompt AI supaya semua sisi konsisten
-  location: "empty concrete parking garage rooftop, city skyline at dusk"
-  lighting: "golden hour soft light, wet ground reflections"
-
 layout: inset             # inset = foto AFTER full + thumbnail BEFORE | split = atas BEFORE, bawah AFTER
 
 # Modif & di sisi mana terlihat (muncul sebagai poin bernomor di slide sisi tsb, maks 4 per slide)
-# part/detail = teks di slide & caption (Indonesia); prompt = deskripsi Inggris untuk AI gambar
 mods:
   - part: Velg
     detail: 18" bronze six-spoke
-    prompt: 18-inch bronze six-spoke forged wheels with stretched low-profile tires
     angles: [depan_samping, samping, belakang_samping]
   - part: Suspensi
     detail: Coilover, turun 6 cm
-    prompt: coilover suspension lowered 6 cm, tight wheel gap
     angles: [depan_samping, samping, belakang_samping]
   - part: Bumper depan
     detail: Lip carbon + canard
-    prompt: carbon fiber front lip spoiler with small canards
     angles: [depan, depan_samping]
   - part: Lampu
     detail: Projector LED, DRL tipis
-    prompt: LED projector headlights with thin daytime running light strip
     angles: [depan]
   - part: Spoiler
     detail: Ducktail carbon
-    prompt: carbon fiber ducktail trunk spoiler
     angles: [belakang, belakang_samping]
   - part: Knalpot
     detail: Dual tip titanium
-    prompt: dual burnt titanium exhaust tips
     angles: [belakang]
 
 # Atur zoom per sisi (opsional). focus = titik fokus [x, y] 0..1, zoom >= 1
