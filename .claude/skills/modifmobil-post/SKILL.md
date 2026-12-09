@@ -19,13 +19,13 @@ Brand kit (warna, font, nama sisi, gaya, bank hashtag) di `brand/brand.yaml` —
 
 ## Alur kerja
 1. **Masukkan gambar user**:
-   `python -m modifmobil import <folder-gambar> <slug> --make X --model Y --year Z --color "..." --style <gaya>`
+   `python -m modifmobil import <folder-gambar> <slug> --make X --model Y --year Z --color "..."`
    Nama file dikenali otomatis (before/sebelum/stock, after/sesudah/modif + depan/front, samping/side, dst).
    File yang tidak dikenali (mis. `IMG_2031.jpg`) → **buka gambarnya**, tentukan sendiri before/after dan sisinya,
    lalu salin ke `posts/<slug>/images/<before|after>_<sisi>.<ext>`. Kalau ragu, tanya user.
    Sisi yang tidak ada fotonya dilewati otomatis; sampaikan ke user.
 2. **Lihat gambar AFTER** untuk mengenali mobil & modifnya, lalu isi `posts/<slug>/post.yaml`:
-   `car`, `style` (`stance, jdm, offroad, widebody, luxury, rally, racing, retro`), `title`,
+   `car`, `title`,
    dan `mods` — hanya modif yang **benar-benar terlihat** di gambar. Tiap modif: `part` + `detail`
    (Indonesia, pendek, muat 1 baris) + `angles` (sisi tempat modif terlihat, 1–4 per sisi).
    Jangan mengarang merek part; sebut tipenya (mis. "velg 6-spoke bronze"). Kalau user memberi spek, pakai spek itu.

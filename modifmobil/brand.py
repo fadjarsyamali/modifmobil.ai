@@ -45,9 +45,6 @@ class Brand:
                 return a
         raise KeyError(f"Sisi '{key}' tidak ada di brand.yaml (pilihan: {[a['key'] for a in self.angles]})")
 
-    def style(self, key: str) -> dict:
-        return self.data["styles"].get(key, {"label": key.title()})
-
 
 @lru_cache(maxsize=None)
 def _font(path: str, size: int, weight: str | None) -> ImageFont.FreeTypeFont:
@@ -79,10 +76,6 @@ class Post:
     def car_name(self) -> str:
         c = self.car
         return " ".join(str(x) for x in (c.get("year"), c.get("make"), c.get("model")) if x)
-
-    @property
-    def style_key(self) -> str:
-        return self.data.get("style", "jdm")
 
     @property
     def mods(self) -> list[dict]:

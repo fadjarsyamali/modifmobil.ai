@@ -1,6 +1,6 @@
 """CLI: python -m modifmobil <command> ...
 
-  new <slug> [--make --model --year --color --style --title]   buat folder post baru
+  new <slug> [--make --model --year --color --title]   buat folder post baru
   import <folder> <slug> [--make ...]   salin gambar kamu ke posts/<slug>/images (dinamai otomatis)
   render  <post_dir>     render slide carousel               -> out/slide_XX.jpg + preview.jpg
   caption <post_dir>     caption + hashtag + alt text        -> out/caption.txt, out/hashtags.txt
@@ -23,7 +23,6 @@ def _car_args(p):
     p.add_argument("--model", default="Civic")
     p.add_argument("--year", default=2010)
     p.add_argument("--color", default="white")
-    p.add_argument("--style", default="jdm")
     p.add_argument("--title")
 
 
@@ -56,7 +55,7 @@ def main(argv=None):
         from .scaffold import new_post, slugify
         d = ROOT / "posts" / slugify(a.slug)
         if not (d / "post.yaml").exists():
-            new_post(a.slug, a.make, a.model, a.year, a.color, a.style, a.title)
+            new_post(a.slug, a.make, a.model, a.year, a.color, a.title)
             print(f"Post baru : {d/'post.yaml'}")
         if a.cmd == "import":
             from .importer import import_images

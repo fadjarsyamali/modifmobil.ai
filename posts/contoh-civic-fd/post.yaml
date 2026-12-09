@@ -11,8 +11,7 @@ car:
   year: 2008
   color: Taffeta White
 
-style: jdm            # stance | jdm | offroad | widebody | luxury | rally | racing | retro
-title: "CIVIC FD → JDM TUNER"          # judul besar slide 1
+title: "CIVIC FD → FULL MODIF"          # judul besar slide 1
 subtitle: ""              # kosong = otomatis "Konsep <gaya> • <mobil>"
 # hook: ""                # kalimat pertama caption (kosong = otomatis)
 
@@ -76,7 +75,7 @@ details:
     # note: "Suaranya ngebass halus"  # teks bebas tambahan
 
 cover:
-  angle: depan_samping    # sisi yang dipakai untuk collage teaser slide 1
+  angle: depan_samping    # sisi untuk collage slide 1 (kalau fotonya tidak ada, otomatis pilih sisi lain)
 outro:
   enabled: true
   cta: "Mau mobilmu dimodif AI?"

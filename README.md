@@ -32,7 +32,7 @@ Beri nama file yang mengandung **before/after** (atau sebelum/sesudah, stock/mod
 ## Alur kerja satu post
 ```bash
 # 1. masukkan folder gambar kamu (dinamai & disalin otomatis ke posts/<slug>/images)
-python -m modifmobil import ~/Downloads/civic civic-fd-stance --make Honda --model "Civic FD" --year 2008 --color "Taffeta White" --style stance
+python -m modifmobil import ~/Downloads/civic civic-fd-stance --make Honda --model "Civic FD" --year 2008 --color "Taffeta White"
 
 # 2. edit posts/civic-fd-stance/post.yaml: judul + daftar modif & di sisi mana terlihat
 

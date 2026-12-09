@@ -22,7 +22,6 @@ car:
   year: {year}
   color: {color}
 
-style: {style}            # stance | jdm | offroad | widebody | luxury | rally | racing | retro
 title: "{title}"          # judul besar slide 1
 subtitle: ""              # kosong = otomatis "Konsep <gaya> • <mobil>"
 # hook: ""                # kalimat pertama caption (kosong = otomatis)
@@ -98,15 +97,15 @@ def slugify(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-")
 
 
-def new_post(slug: str, make="Honda", model="Civic", year=2010, color="white", style="jdm", title=None) -> Path:
+def new_post(slug: str, make="Honda", model="Civic", year=2010, color="white", title=None) -> Path:
     slug = slugify(slug)
     d = ROOT / "posts" / slug
     if (d / "post.yaml").exists():
         raise SystemExit(f"{d/'post.yaml'} sudah ada.")
     (d / "images").mkdir(parents=True, exist_ok=True)
-    title = title or f"{model} → {style.upper()} BUILD"
+    title = title or f"{model} → MODIF BUILD"
     (d / "post.yaml").write_text(TEMPLATE.format(slug=slug, make=make, model=model, year=year,
-                                                 color=color, style=style, title=title), encoding="utf-8")
+                                                 color=color, title=title), encoding="utf-8")
     return d
 
 
@@ -163,7 +162,7 @@ def demo_post(b: Brand) -> Path:
     d = ROOT / "posts" / "contoh-civic-fd"
     if not (d / "post.yaml").exists():
         new_post("contoh-civic-fd", make="Honda", model="Civic FD", year=2008, color="Taffeta White",
-                 style="jdm", title="CIVIC FD → JDM TUNER")
+                 title="CIVIC FD → FULL MODIF")
     for a in b.angles:
         for state in ("before", "after"):
             p = d / "images" / f"{state}_{a['key']}.jpg"

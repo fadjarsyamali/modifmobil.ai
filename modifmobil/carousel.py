@@ -119,7 +119,7 @@ def render_cover(post: Post, total: int) -> Image.Image:
 
     # title block
     title = (post.data.get("title") or post.car_name).upper()
-    subtitle = post.data.get("subtitle") or f"Konsep {b.style(post.style_key)['label']} • {post.car_name}"
+    subtitle = post.data.get("subtitle") or f"Konsep modif • {post.car_name}"
     max_w = W - 2 * M
     tf = fit_font(d, title, lambda s: b.font("display", s), max_w, 132, 60)
     lines = wrap(d, title, tf, max_w)[:2]

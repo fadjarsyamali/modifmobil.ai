@@ -51,17 +51,6 @@ angles:
     label: BELAKANG SAMPING
     en: REAR 3/4 VIEW
 
-# Gaya modif yang didukung (dipakai untuk label slide, caption & hashtag)
-styles:
-  stance:   { label: "Stance" }
-  jdm:      { label: "JDM" }
-  offroad:  { label: "Offroad" }
-  widebody: { label: "Widebody" }
-  luxury:   { label: "Luxury / VIP" }
-  rally:    { label: "Rally" }
-  racing:   { label: "Track / Racing" }
-  retro:    { label: "Retro / Restomod" }
-
 # -------------------------------------------------------------
 #  HASHTAG
 #  Catatan: Instagram sejak akhir 2025 membatasi jumlah hashtag
@@ -73,12 +62,3 @@ hashtags:
   brand: ["#modifmobilai"]
   niche: ["#modifikasimobil", "#modifmobil", "#mobilmodifikasi", "#otomotifindonesia",
           "#carmodification", "#aicars", "#carconcept", "#beforeandafter", "#modifikasi"]
-  style:
-    stance:   ["#stance", "#stancenation", "#slammed", "#stanceindonesia"]
-    jdm:      ["#jdm", "#jdmindonesia", "#jdmlifestyle", "#jdmculture"]
-    offroad:  ["#offroad", "#offroadindonesia", "#overland", "#4x4indonesia"]
-    widebody: ["#widebody", "#widebodykit", "#bodykit"]
-    luxury:   ["#vipstyle", "#luxurycars", "#vip"]
-    rally:    ["#rally", "#rallycar", "#rallyindonesia"]
-    racing:   ["#trackcar", "#timeattack", "#racecar"]
-    retro:    ["#restomod", "#classiccar", "#mobilklasik"]

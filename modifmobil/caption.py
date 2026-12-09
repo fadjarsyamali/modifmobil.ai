@@ -11,12 +11,12 @@ import re
 from .brand import Post
 
 HOOKS = [
-    "Dari mobil harian jadi {style} yang bikin noleh 2x. Setuju? 🔥",
-    "{model} stok vs versi {style}… kamu pilih yang mana? 👀",
+    "Dari mobil harian jadi yang bikin noleh 2x. Setuju? 🔥",
+    "{model} stok vs versi modif… kamu pilih yang mana? 👀",
     "Kalau {model} kamu dimodif begini, berani dibawa ke kantor? 😏",
     "Before: biasa aja. After: ini sih udah beda kasta. ⚡",
-    "Konsep {style} buat {model} — geser sampai akhir, detailnya gila. 👉",
-    "Budget belum ada, tapi bayangin dulu boleh dong. {model} versi {style} 💭",
+    "Konsep modif {model} — geser sampai akhir, detailnya gila. 👉",
+    "Budget belum ada, tapi bayangin dulu boleh dong. {model} versi modif 💭",
 ]
 
 QUESTIONS = [
@@ -44,13 +44,11 @@ def build_hashtags(post: Post, rng: random.Random) -> tuple[list[str], list[str]
     car = post.car
     car_tags = [_tag(f"{car.get('make', '')}{car.get('model', '')}"), _tag(car.get("make", ""))]
     car_tags += [_tag(t) for t in (post.data.get("extra_hashtags") or [])]
-    style = list(h["style"].get(post.style_key, []))
     niche = list(h["niche"])
-    rng.shuffle(style)
     rng.shuffle(niche)
 
     # priority: brand → mobil → gaya → niche umum
-    ordered = list(h["brand"]) + car_tags[:1] + style[:1] + niche[:2] + car_tags[1:] + style[1:] + niche[2:]
+    ordered = list(h["brand"]) + car_tags[:1] + niche[:3] + car_tags[1:] + niche[3:]
     seen, uniq = set(), []
     for t in ordered:
         if t not in seen and len(t) > 1:
@@ -62,13 +60,11 @@ def build_hashtags(post: Post, rng: random.Random) -> tuple[list[str], list[str]
 def build_caption(post: Post, variant: int = 0) -> dict:
     b = post.brand
     rng = random.Random(f"{post.dir.name}:{variant}")
-    style_label = b.style(post.style_key)["label"]
-    fmt = {"style": style_label, "model": post.car.get("model", "mobil"), "handle": b.data["handle"]}
+    fmt = {"model": post.car.get("model", "mobil"), "handle": b.data["handle"]}
 
     hook = post.data.get("hook") or rng.choice(HOOKS).format(**fmt)
     lines = [hook, ""]
     lines.append(f"🚗 {post.car_name}" + (f" • {post.car['color']}" if post.car.get("color") else ""))
-    lines.append(f"🎨 Konsep: {style_label}")
     if post.mods:
         lines += ["", "🔧 Spek modif:"]
         lines += [f"• {m['part']}: {m.get('detail', '')}".rstrip(": ") for m in post.mods]
@@ -83,7 +79,7 @@ def build_caption(post: Post, variant: int = 0) -> dict:
     tags, bank = build_hashtags(post, rng)
     lines += ["", " ".join(tags)]
     alt_text = (f"Perbandingan before-after {post.car_name}: versi standar dan konsep modifikasi "
-                f"{style_label} buatan AI, dilihat dari {', '.join(a.lower() for a in angles)}.")
+                f"buatan AI, dilihat dari {', '.join(a.lower() for a in angles)}.")
     return {"caption": "\n".join(lines), "hashtags": tags, "bank": bank, "alt_text": alt_text}
 
 
