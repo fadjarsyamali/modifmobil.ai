@@ -253,7 +253,7 @@ export class Car {
       glass: new THREE.MeshPhysicalMaterial({ color: 0x0b0f14, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.6, envMapIntensity: 1.6, clearcoat: 1 }),
       trim: new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, metalness: 0.2, roughness: 0.45 }),
       glassSolid: new THREE.MeshPhysicalMaterial({ color: 0x080a0d, metalness: 0.3, roughness: 0.05, clearcoat: 1 }),
-      lampHousing: new THREE.MeshPhysicalMaterial({ color: 0x3a3e45, metalness: 0.85, roughness: 0.18, clearcoat: 1 }),
+      lampHousing: new THREE.MeshPhysicalMaterial({ color: 0x8a9099, metalness: 0.9, roughness: 0.12, clearcoat: 1 }),
       interior: new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.9 }),
       head: new THREE.MeshPhysicalMaterial({ color: 0xdfe8ff, emissive: 0xcfe0ff, emissiveIntensity: 1.6, roughness: 0.1, clearcoat: 1 }),
       tail: new THREE.MeshPhysicalMaterial({ color: 0x5a0000, emissive: 0xff1a1a, emissiveIntensity: 1.2, roughness: 0.15, clearcoat: 1 }),
@@ -294,7 +294,7 @@ export class Car {
     this.bodyMesh.receiveShadow = false;   // sisi bodi berupa segitiga besar: hindari garis bayangan
     this.glassMesh = add(extrude(model.cabin.shape(), model.cabin.width, { thickness: 0.07, size: 0.02, segments: 5, deform: model.cabin.deform }), m.glass);
     this.glassMesh.renderOrder = 1;
-    this.roofMesh = add(extrude(model.roof.shape(), model.roof.width, { thickness: 0.05, size: 0.012, segments: 4 }), m.paint);
+    this.roofMesh = add(extrude(model.roof.shape(), model.roof.width, { thickness: 0.05, size: 0.012, segments: 4, deform: model.roof.deform }), m.paint);
     if (!this.plateMats[model.plate]) this.plateMats[model.plate] = new THREE.MeshStandardMaterial({ map: plateTexture(model.plate), roughness: 0.5 });
     const { mirrors } = model.details(add, m, this.plateMats[model.plate]);
     this.roofParts = mirrors;              // ikut warna atap (spion, spoiler atap)

@@ -61,6 +61,18 @@ Tambahkan entri baru di `MODELS` (`models.js`): profil samping (`body.shape`), k
 posisi roda (`wheelX`, `halfTrack`, `arch`), detail lampu/gril, dan `stock` (warna, velg, tinggi standar).
 Mobil baru otomatis muncul di tab **Mobil**.
 
+### Ertiga dari foto
+Bentuk Ertiga dijiplak dari foto resmi di `ref/` (samping & belakang) dengan
+`tools/trace_ertiga.py` (butuh numpy, pillow, scipy):
+
+```
+python garasi/tools/trace_ertiga.py
+```
+
+Skrip ini memisahkan mobil dari latar, mengukur kontur atap, muka depan/belakang, garis jendela
+dan lebar bodi per ketinggian, lalu menulis `ertiga_trace.js` yang dipakai `models.js`.
+Skala: 1 px = 5,8 mm (panjang ≈ 4,27 m, tinggi ≈ 1,69 m, jarak sumbu roda ≈ 2,82 m).
+
 ## Langkah berikutnya
 - Ganti mobil bentuk dasar dengan model GLB berlisensi (part sebagai node terpisah: bumper, spoiler, dll.)
 - Tab **Part**: bumper, spoiler, side skirt, knalpot
