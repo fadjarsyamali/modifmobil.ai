@@ -22,15 +22,23 @@
 
   <aside class="panel" id="panel">
     <nav class="tabs" role="tablist">
-      <button class="tab active" data-tab="cat">Cat</button>
+      <button class="tab active" data-tab="mobil">Mobil</button>
+      <button class="tab" data-tab="cat">Cat</button>
       <button class="tab" data-tab="velg">Velg</button>
       <button class="tab" data-tab="suspensi">Suspensi</button>
       <button class="tab" data-tab="decal">Decal</button>
       <button class="tab" data-tab="foto">Foto</button>
     </nav>
 
+    <!-- MOBIL -->
+    <section class="tabpane active" id="tab-mobil">
+      <h3>Pilih mobil</h3>
+      <div class="models" id="car-model"></div>
+      <p class="hint">Ganti mobil = mulai dari kondisi standar pabrik. Tombol BEFORE selalu menampilkan versi standar mobil yang dipilih.</p>
+    </section>
+
     <!-- CAT -->
-    <section class="tabpane active" id="tab-cat">
+    <section class="tabpane" id="tab-cat">
       <h3>Warna bodi</h3>
       <div class="swatches" id="paint-swatches"></div>
       <label class="row">Custom <input type="color" id="paint-color"></label>

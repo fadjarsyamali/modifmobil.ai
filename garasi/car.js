@@ -2,11 +2,7 @@
 // Sumbu: +x = depan mobil, +y = atas, +z = sisi kanan. Satuan meter.
 import * as THREE from 'three';
 import { DecalGeometry, toCreasedNormals } from 'three';
-
-export const WHEEL_X = [1.3, -1.3];          // as roda depan & belakang
-const ARCH = { r: 0.38, y: 0.33 };           // lengkung spatbor
-const HALF_TRACK = 0.76;                     // jarak tengah roda ke sumbu tengah
-const BODY_W = 1.78;
+import { MODELS, DEFAULT_MODEL } from './models.js';
 
 export const FINISHES = {
   gloss:    { label: 'Glossy',  metalness: 0.0,  roughness: 0.22, clearcoat: 1.0, clearcoatRoughness: 0.03 },
@@ -18,7 +14,8 @@ export const FINISHES = {
 };
 
 export const WHEEL_STYLES = {
-  stock: 'Standar (dop)',
+  stock: 'Dop kaleng',
+  oem: 'Alloy standar',
   five: 'Lima palang',
   split: 'Split 6',
   mesh: 'Mesh',
@@ -57,11 +54,6 @@ function extrude(shape, width, bevel = {}) {
   return out;
 }
 
-const smooth = (a, b, v) => { const t = Math.min(1, Math.max(0, (v - a) / (b - a))); return t * t * (3 - 2 * t); };
-// lebar bodi menyempit di ujung depan/belakang (dilihat dari atas) dan di bagian atas (tumblehome)
-const bodyDeform = (x, y) => (1 - 0.13 * Math.pow(smooth(1.55, 2.3, Math.abs(x)), 1.6)) * (1 - 0.07 * smooth(0.6, 0.95, y)) * (1 - 0.04 * smooth(0.32, 0.18, y));
-const cabinDeform = (x, y) => (1 - 0.15 * smooth(0.82, 1.36, y)) * (1 - 0.06 * smooth(0.1, 0.8, x));
-
 function canvasTexture(w, h, draw, repeat) {
   const c = document.createElement('canvas');
   c.width = w; c.height = h;
@@ -92,52 +84,6 @@ function plateTexture(text) {
     g.fillStyle = '#f1f1f1'; g.font = '84px Bebas, Impact, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle';
     g.fillText(text, w / 2, h / 2 + 4);
   });
-}
-
-// ---------- bodi ----------
-function bodyShape() {
-  const s = new THREE.Shape();
-  const bottom = 0.2;
-  const a = Math.asin((ARCH.y - bottom) / ARCH.r);
-  const arch = (cx) => {
-    s.lineTo(cx - ARCH.r * Math.cos(a), bottom);
-    s.absarc(cx, ARCH.y, ARCH.r, Math.PI + a, -a, true);
-  };
-  s.moveTo(-2.05, 0.3);
-  s.quadraticCurveTo(-2.0, bottom, -1.85, bottom);
-  arch(WHEEL_X[1]);
-  arch(WHEEL_X[0]);
-  s.lineTo(1.95, bottom);
-  s.quadraticCurveTo(2.18, bottom, 2.21, 0.3);    // bumper bawah
-  s.quadraticCurveTo(2.27, 0.45, 2.2, 0.57);      // muka bumper
-  s.quadraticCurveTo(2.14, 0.68, 1.95, 0.7);      // ujung kap
-  s.quadraticCurveTo(1.35, 0.76, 0.7, 0.86);      // kap mesin
-  s.lineTo(-1.6, 0.92);
-  s.quadraticCurveTo(-1.85, 0.93, -2.05, 0.9);    // bagasi
-  s.quadraticCurveTo(-2.21, 0.88, -2.21, 0.7);
-  s.quadraticCurveTo(-2.23, 0.45, -2.05, 0.3);    // bumper belakang
-  return s;
-}
-
-function cabinShape() {
-  const s = new THREE.Shape();
-  s.moveTo(0.78, 0.82);
-  s.quadraticCurveTo(0.22, 1.2, -0.15, 1.29);     // kaca depan
-  s.lineTo(-1.0, 1.3);
-  s.quadraticCurveTo(-1.45, 1.24, -1.78, 0.86);   // kaca belakang
-  s.lineTo(-1.78, 0.8);
-  s.lineTo(0.78, 0.8);
-  return s;
-}
-
-function roofShape() {
-  const s = new THREE.Shape();
-  s.moveTo(0.02, 1.27);
-  s.quadraticCurveTo(-0.12, 1.335, -0.32, 1.34);
-  s.lineTo(-0.95, 1.342);
-  s.quadraticCurveTo(-1.12, 1.335, -1.24, 1.26);
-  s.lineTo(0.02, 1.27);
-  return s;
 }
 
 // ---------- velg ----------
@@ -225,6 +171,19 @@ function buildWheel(cfg, mats) {
       g.add(logo);
       break;
     }
+    case 'oem': {
+      const face = new THREE.Mesh(new THREE.CircleGeometry(rimR * 0.97, 48), mats.rimInner);
+      face.position.z = faceZ - 0.018;
+      g.add(face);
+      radial(g, 5, () => {
+        const p = new THREE.Group();
+        p.add(spoke(mats.rim, rimR * 0.12, hubR * 0.9, rimR * 0.99, 0.034, faceZ, 0.12));
+        p.add(spoke(mats.rim, rimR * 0.12, hubR * 0.9, rimR * 0.99, 0.034, faceZ, -0.12));
+        return p;
+      });
+      addHub(faceZ);
+      break;
+    }
     case 'five':
       radial(g, 5, () => spoke(mats.rim, rimR * 0.24, hubR * 0.8, rimR * 0.99, 0.035, faceZ));
       addHub(faceZ);
@@ -276,7 +235,7 @@ function buildWheel(cfg, mats) {
 
 // ---------- mobil ----------
 export class Car {
-  constructor() {
+  constructor(modelKey = DEFAULT_MODEL) {
     this.root = new THREE.Group();
     this.body = new THREE.Group();          // ikut naik-turun (ketinggian)
     this.wheels = new THREE.Group();
@@ -293,6 +252,8 @@ export class Car {
       roofCarbon: new THREE.MeshPhysicalMaterial({ map: carbonTexture(), metalness: 0.3, roughness: 0.35, clearcoat: 1, clearcoatRoughness: 0.02 }),
       glass: new THREE.MeshPhysicalMaterial({ color: 0x0b0f14, metalness: 0, roughness: 0.04, transparent: true, opacity: 0.6, envMapIntensity: 1.6, clearcoat: 1 }),
       trim: new THREE.MeshPhysicalMaterial({ color: 0x0c0c0e, metalness: 0.2, roughness: 0.45 }),
+      glassSolid: new THREE.MeshPhysicalMaterial({ color: 0x080a0d, metalness: 0.3, roughness: 0.05, clearcoat: 1 }),
+      lampHousing: new THREE.MeshPhysicalMaterial({ color: 0x3a3e45, metalness: 0.85, roughness: 0.18, clearcoat: 1 }),
       interior: new THREE.MeshStandardMaterial({ color: 0x151518, roughness: 0.9 }),
       head: new THREE.MeshPhysicalMaterial({ color: 0xdfe8ff, emissive: 0xcfe0ff, emissiveIntensity: 1.6, roughness: 0.1, clearcoat: 1 }),
       tail: new THREE.MeshPhysicalMaterial({ color: 0x5a0000, emissive: 0xff1a1a, emissiveIntensity: 1.2, roughness: 0.15, clearcoat: 1 }),
@@ -307,10 +268,21 @@ export class Car {
       hubcap: new THREE.MeshStandardMaterial({ color: 0xb5b8bd, metalness: 0.6, roughness: 0.35 }),
       slot: new THREE.MeshStandardMaterial({ color: 0x1b1c1e, roughness: 0.8 }),
     };
-    this._buildBody();
+    this.plateMats = {};
+    this.setModel(modelKey);
   }
 
-  _buildBody() {
+  // ganti model mobil: bangun ulang bodi; roda & decal ikut dibangun ulang di apply() berikutnya
+  setModel(key) {
+    const model = MODELS[key] || MODELS[DEFAULT_MODEL];
+    for (const c of [...this.body.children]) {
+      if (c === this.decalGroup) continue;
+      this.body.remove(c);
+      c.geometry.dispose();
+    }
+    this.modelKey = key in MODELS ? key : DEFAULT_MODEL;
+    this.model = model;
+    this._keys = {};
     const m = this.mats;
     const add = (geo, mat, shadow = true) => {
       const mesh = new THREE.Mesh(geo, mat);
@@ -318,52 +290,22 @@ export class Car {
       this.body.add(mesh);
       return mesh;
     };
-    this.bodyMesh = add(extrude(bodyShape(), BODY_W, { thickness: 0.09, size: 0.05, segments: 8, crease: 30, deform: bodyDeform }), m.paint);
+    this.bodyMesh = add(extrude(model.body.shape(model), model.body.width, { ...model.body.bevel, deform: model.body.deform }), m.paint);
     this.bodyMesh.receiveShadow = false;   // sisi bodi berupa segitiga besar: hindari garis bayangan
-    this.glassMesh = add(extrude(cabinShape(), 1.5, { thickness: 0.07, size: 0.02, segments: 5, deform: cabinDeform }), m.glass, true);
+    this.glassMesh = add(extrude(model.cabin.shape(), model.cabin.width, { thickness: 0.07, size: 0.02, segments: 5, deform: model.cabin.deform }), m.glass);
     this.glassMesh.renderOrder = 1;
-    this.roofMesh = add(extrude(roofShape(), 1.33, { thickness: 0.05, size: 0.012, segments: 4 }), m.paint);
-    add(new THREE.BoxGeometry(1.6, 0.2, 1.2).translate(-0.75, 0.94, 0), m.interior, false);
-
-    // pilar B (hitam) di kedua sisi
-    for (const z of [0.708, -0.708]) {
-      add(new THREE.BoxGeometry(0.09, 0.42, 0.03).translate(-0.48, 1.05, z), m.trim);
-    }
-    // spion
-    this.mirrors = [];
-    for (const side of [1, -1]) {
-      const mir = add(new THREE.BoxGeometry(0.16, 0.09, 0.14).translate(0.48, 0.99, side * 0.85), m.paint);
-      this.mirrors.push(mir);
-      add(new THREE.BoxGeometry(0.07, 0.035, 0.16).translate(0.5, 0.95, side * 0.76), m.trim);
-    }
-    // lampu depan & belakang
-    for (const side of [1, -1]) {
-      const hl = add(new THREE.BoxGeometry(0.1, 0.06, 0.38), m.head, false);
-      hl.position.set(2.12, 0.6, side * 0.56); hl.rotation.z = -0.75;
-      const tl = add(new THREE.BoxGeometry(0.04, 0.07, 0.34), m.tail, false);
-      tl.position.set(-2.205, 0.76, side * 0.5);
-    }
-    add(new THREE.BoxGeometry(0.03, 0.025, 0.66).translate(-2.212, 0.775, 0), m.tail, false);
-    // gril & intake
-    add(new THREE.BoxGeometry(0.06, 0.13, 0.78).translate(2.225, 0.47, 0), m.trim, false);
-    add(new THREE.BoxGeometry(0.05, 0.08, 1.2).translate(2.2, 0.29, 0), m.trim, false);
-    // diffuser + knalpot
-    add(new THREE.BoxGeometry(0.06, 0.08, 1.0).translate(-2.13, 0.25, 0), m.trim, false);
-    for (const z of [-0.42, -0.28]) {
-      const ex = add(new THREE.CylinderGeometry(0.04, 0.04, 0.12, 20), m.chrome, false);
-      ex.rotation.z = Math.PI / 2; ex.position.set(-2.19, 0.24, z);
-    }
-    // plat nomor
-    const plateMat = new THREE.MeshStandardMaterial({ map: plateTexture('B 4 MOD'), roughness: 0.5 });
-    add(new THREE.BoxGeometry(0.015, 0.11, 0.44).translate(2.255, 0.37, 0), [plateMat, m.trim, m.trim, m.trim, m.trim, m.trim], false);
-    add(new THREE.BoxGeometry(0.015, 0.11, 0.44).translate(-2.235, 0.5, 0), [m.trim, plateMat, m.trim, m.trim, m.trim, m.trim], false);
-
+    this.roofMesh = add(extrude(model.roof.shape(), model.roof.width, { thickness: 0.05, size: 0.012, segments: 4 }), m.paint);
+    if (!this.plateMats[model.plate]) this.plateMats[model.plate] = new THREE.MeshStandardMaterial({ map: plateTexture(model.plate), roughness: 0.5 });
+    const { mirrors } = model.details(add, m, this.plateMats[model.plate]);
+    this.roofParts = mirrors;              // ikut warna atap (spion, spoiler atap)
     this.paintTargets = [this.bodyMesh, this.roofMesh, this.glassMesh];
   }
 
   // ---- terapkan konfigurasi (hanya bagian yang berubah yang dibangun ulang) ----
   apply(cfg) {
     const m = this.mats;
+    if (cfg.car && cfg.car !== this.modelKey) this.setModel(cfg.car);
+    const model = this.model;
     // cat
     const f = FINISHES[cfg.paint.finish] || FINISHES.gloss;
     m.paint.color.set(cfg.paint.color);
@@ -372,9 +314,9 @@ export class Car {
     m.paint.needsUpdate = true;
     const roofMat = cfg.roof === 'black' ? m.roofBlack : cfg.roof === 'carbon' ? m.roofCarbon : m.paint;
     this.roofMesh.material = roofMat;
-    for (const mir of this.mirrors) mir.material = roofMat;
+    for (const part of this.roofParts) part.material = roofMat;
     // kaca
-    m.glass.opacity = 0.3 + cfg.tint * 0.66;
+    m.glass.opacity = 0.38 + cfg.tint * 0.58;
     // velg
     m.rim.color.set(cfg.wheel.color);
     m.caliper.color.set(cfg.wheel.caliper);
@@ -387,7 +329,7 @@ export class Car {
     for (const wg of this.wheels.children) {
       const side = wg.userData.side;
       const R = wg.userData.R;
-      wg.position.set(wg.userData.x, R, side * (HALF_TRACK + track / 100));
+      wg.position.set(wg.userData.x, R, side * (model.halfTrack + track / 100));
       wg.rotation.set(-side * cam, side < 0 ? Math.PI : 0, 0);
     }
     // decal
@@ -398,7 +340,7 @@ export class Car {
 
   _buildWheels(wcfg) {
     for (const c of [...this.wheels.children]) { this.wheels.remove(c); disposeTree(c); }
-    for (const x of WHEEL_X) for (const side of [1, -1]) {
+    for (const x of this.model.wheelX) for (const side of [1, -1]) {
       const holder = new THREE.Group();
       const wheel = buildWheel(wcfg, this.mats);
       holder.add(wheel);
@@ -435,7 +377,7 @@ export class Car {
     decals.forEach((d, i) => {
       const a = assets[i];
       const w = d.size, h = d.kind === 'stripe' ? 4.8 : d.size / a.aspect;
-      const depth = d.kind === 'stripe' ? 0.95 : THREE.MathUtils.clamp(Math.min(w, h) * 0.7, 0.12, 0.35);
+      const depth = d.depth ?? (d.kind === 'stripe' ? 0.95 : THREE.MathUtils.clamp(Math.min(w, h) * 0.7, 0.12, 0.35));
       const instances = [{ p: d.pos, n: d.normal }];
       if (d.mirror) instances.push({ p: [d.pos[0], d.pos[1], -d.pos[2]], n: [d.normal[0], d.normal[1], -d.normal[2]] });
       const targets = d.kind === 'stripe' ? [this.bodyMesh, this.roofMesh] : this.paintTargets;

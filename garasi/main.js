@@ -1,25 +1,12 @@
 import * as THREE from 'three';
 import { OrbitControls, RoomEnvironment } from 'three';
 import { Car, FINISHES, WHEEL_STYLES } from './car.js';
+import { MODELS, DEFAULT_MODEL } from './models.js';
 import { makeZip } from './zip.js';
 
 // ================= konfigurasi =================
-const STOCK = {
-  paint: { color: '#EDEDEA', finish: 'gloss' },
-  roof: 'body',
-  tint: 0.25,
-  wheel: { style: 'stock', size: 15, width: 6.5, color: '#C9CCD1', caliper: '#2A2A2A' },
-  stance: { height: 0, camber: 0, track: 0 },
-  decals: [],
-};
-const STARTER = {
-  ...structuredClone(STOCK),
-  paint: { color: '#FF4D00', finish: 'metallic' },
-  roof: 'black',
-  tint: 0.7,
-  wheel: { style: 'five', size: 18, width: 8.5, color: '#4A4D52', caliper: '#E8FF3A' },
-  stance: { height: -5, camber: 1.5, track: 1.5 },
-};
+// kondisi standar pabrik untuk model tertentu (dipakai untuk BEFORE & reset)
+const stockOf = (car) => ({ car, ...structuredClone(MODELS[car].stock), decals: [] });
 
 const PAINTS = [
   ['Putih Mutiara', '#EDEDEA'], ['Hitam', '#0B0B0D'], ['Abu Nardo', '#8E9295'], ['Silver', '#B8BCC2'],
@@ -41,7 +28,7 @@ const ANGLES = [
   ['belakang', 'Belakang', [-1, 0, 0], 1.3, 2.6],
   ['belakang_samping', 'Belakang samping', [-0.78, 0, 0.62], 2.2, 1.6],
 ];
-const STORE_KEY = 'garasi-modifmobil-v1';
+const STORE_KEY = 'garasi-modifmobil-v2';
 
 let state = loadState();
 let showBefore = false;
@@ -66,7 +53,7 @@ scene.fog = new THREE.Fog(0x0e0e10, 14, 34);
 
 const camera = new THREE.PerspectiveCamera(35, 1, 0.1, 100);
 const controls = new OrbitControls(camera, canvas);
-controls.target.set(0, 0.62, 0);
+controls.target.set(0, MODELS[state.car].frame.targetY, 0);
 controls.enableDamping = true;
 controls.enablePan = false;
 controls.minDistance = 3.2;
@@ -104,7 +91,7 @@ const blob = (() => {
 scene.add(blob);
 
 try { await document.fonts.load('100px Bebas'); } catch { /* lanjut dengan font cadangan */ }
-const car = new Car();
+const car = new Car(state.car);
 scene.add(car.root);
 
 function setBackground(mode) {
@@ -122,10 +109,12 @@ function anglePose(name, aspect, zoom = 1) {
   const [, , dir, halfW, halfDepth] = a;
   const tanV = Math.tan(THREE.MathUtils.degToRad(camera.fov / 2));
   const tanH = tanV * aspect;
-  const d = (Math.max(halfW / tanH, 0.85 / tanV) * 1.1 + halfDepth) * zoom;
+  const { targetY, halfH } = MODELS[state.car].frame;
+  const d = (Math.max(halfW / tanH, halfH / tanV) * 1.1 + halfDepth) * zoom;
   const v = new THREE.Vector3(...dir).normalize();
   v.y = 0.14; v.normalize();
-  return { pos: v.multiplyScalar(d).add(new THREE.Vector3(0, 0.62, 0)), target: new THREE.Vector3(0, 0.62, 0) };
+  const target = new THREE.Vector3(0, targetY, 0);
+  return { pos: v.multiplyScalar(d).add(target), target };
 }
 
 let tween = null;
@@ -164,13 +153,14 @@ function loadState() {
     const saved = JSON.parse(localStorage.getItem(STORE_KEY));
     if (saved) return normalize(saved);
   } catch { /* abaikan */ }
-  return structuredClone(STARTER);
+  return { ...stockOf(DEFAULT_MODEL), bg: 'dark' };
 }
 
 function normalize(s) {
-  const base = structuredClone(STOCK);
+  const car = s.car in MODELS ? s.car : DEFAULT_MODEL;
+  const base = stockOf(car);
   return {
-    ...base, ...s,
+    ...base, ...s, car,
     paint: { ...base.paint, ...s.paint },
     wheel: { ...base.wheel, ...s.wheel },
     stance: { ...base.stance, ...s.stance },
@@ -198,7 +188,7 @@ function decodeBuild(str) {
 }
 
 function update({ persist = true } = {}) {
-  const p = car.apply(showBefore ? STOCK : state);
+  const p = car.apply(showBefore ? stockOf(state.car) : state);
   setBackground(state.bg);
   if (persist) save();
   syncUI();
@@ -252,6 +242,7 @@ function wheelIcon(style) {
     return s;
   };
   if (style === 'stock') inner = `<circle cx="${c}" cy="${c}" r="${r}" fill="#a9acb1"/>` + spokes(8, 2, 0, 7, 12).replaceAll('#d6d8dc', '#333');
+  if (style === 'oem') inner = `<circle cx="${c}" cy="${c}" r="${r}" fill="#1d1e21"/>` + spokes(5, 1.8, 0.13) + spokes(5, 1.8, -0.13);
   if (style === 'five') inner = spokes(5, 3.4);
   if (style === 'split') inner = spokes(6, 1.4, 0.1) + spokes(6, 1.4, -0.1);
   if (style === 'mesh') inner = spokes(10, 1, 0.35) + spokes(10, 1, -0.35);
@@ -265,6 +256,23 @@ document.querySelectorAll('.tab').forEach((t) => {
   t.onclick = () => {
     document.querySelectorAll('.tab').forEach((x) => x.classList.toggle('active', x === t));
     document.querySelectorAll('.tabpane').forEach((p) => p.classList.toggle('active', p.id === 'tab-' + t.dataset.tab));
+  };
+});
+
+// --- mobil ---
+$('car-model').innerHTML = Object.entries(MODELS).map(([k, m]) => `<button data-v="${k}"><b>${m.label}</b><span>${m.note}</span></button>`).join('');
+$('car-model').querySelectorAll('button').forEach((b) => {
+  b.onclick = () => {
+    const key = b.dataset.v;
+    if (key === state.car) return;
+    const modified = JSON.stringify({ ...state, bg: 0 }) !== JSON.stringify({ ...stockOf(state.car), bg: 0 });
+    if (modified && !confirm(`Ganti ke ${MODELS[key].label}? Modif & decal mobil sekarang akan diganti dengan kondisi standar.`)) return;
+    state.decals.forEach((d) => car.forgetDecal(d.id));
+    state = { ...stockOf(key), bg: state.bg };
+    selectedId = null;
+    cancelPlacing();
+    update();
+    flyTo('depan_samping');
   };
 });
 
@@ -311,7 +319,7 @@ const isTyping = (e) => ['INPUT', 'TEXTAREA'].includes(e.target.tagName) && e.ta
 $('btn-reset').onclick = () => {
   if (!confirm('Kembalikan mobil ke kondisi standar? Semua modif dan decal akan dihapus.')) return;
   state.decals.forEach((d) => car.forgetDecal(d.id));
-  state = { ...structuredClone(STOCK), bg: state.bg };
+  state = { ...stockOf(state.car), bg: state.bg };
   selectedId = null;
   update();
 };
@@ -328,6 +336,7 @@ function syncUI() {
   badge.classList.toggle('before', showBefore);
   compareBtn.classList.toggle('on', showBefore);
   compareBtn.textContent = showBefore ? 'AFTER' : 'BEFORE';
+  markActive($('car-model'), state.car);
   markActive($('paint-swatches'), state.paint.color);
   $('paint-color').value = state.paint.color.toLowerCase();
   markActive($('paint-finish'), state.paint.finish);
@@ -353,7 +362,8 @@ document.querySelectorAll('[data-add]').forEach((b) => {
     const kind = b.dataset.add;
     if (showBefore) setBefore(false);
     if (kind === 'stripe') {
-      addDecal({ id: uid(), kind, color: '#FFFFFF', pos: [0, 1.05, 0], normal: [0, 1, 0], rot: 0, size: DEFAULT_SIZE.stripe, mirror: false });
+      const { y, depth } = MODELS[state.car].stripe;
+      addDecal({ id: uid(), kind, color: '#FFFFFF', pos: [0, y, 0], normal: [0, 1, 0], depth, rot: 0, size: DEFAULT_SIZE.stripe, mirror: false });
       toast('Racing stripe dipasang di tengah kap–atap–bagasi');
     } else if (kind === 'text' || kind === 'number') {
       textKind = kind;
@@ -525,7 +535,7 @@ $('shot-pack').onclick = async (e) => {
   try {
     for (const phase of ['before', 'after']) {
       btn.textContent = `Merender ${phase.toUpperCase()}…`;
-      await car.apply(phase === 'before' ? STOCK : state);
+      await car.apply(phase === 'before' ? stockOf(state.car) : state);
       for (const [angle] of ANGLES) {
         const blob = await renderShot(1080, 1350, angle);
         files.push({ name: `${phase}_${angle}.jpg`, data: new Uint8Array(await blob.arrayBuffer()) });
