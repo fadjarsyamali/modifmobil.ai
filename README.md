@@ -80,3 +80,10 @@ gambar, me-render slide, dan menulis caption.
 ```bash
 python -m modifmobil demo   # posts/contoh-civic-fd dengan gambar placeholder
 ```
+
+## Garasi 3D (prototipe)
+Web 3D untuk memodif mobil di browser (cat, velg, suspensi, decal), lalu ekspor foto before/after 5 sisi
+yang langsung bisa di-`import` ke toolkit ini. Lihat [garasi/README.md](garasi/README.md).
+```bash
+cd garasi && python3 -m http.server 8000   # buka http://localhost:8000
+```

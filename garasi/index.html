@@ -1,0 +1,133 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Garasi modifmobil.ai — modif mobil 3D</title>
+<link rel="stylesheet" href="style.css">
+<script type="importmap">
+{ "imports": { "three": "./vendor/three.bundle.min.js" } }
+</script>
+</head>
+<body>
+<div id="app">
+  <header class="topbar">
+    <div class="brand"><span class="logo">MODIFMOBIL<b>.AI</b></span><span class="sub">GARASI 3D · PROTOTIPE</span></div>
+    <div class="top-actions">
+      <button id="btn-compare" class="chip" title="Tampilkan mobil standar (tahan tombol B)">BEFORE</button>
+      <button id="btn-reset" class="chip ghost" title="Kembalikan ke mobil standar">Reset</button>
+      <button id="btn-share" class="chip ghost" title="Salin link build ini">Salin link</button>
+    </div>
+  </header>
+
+  <aside class="panel" id="panel">
+    <nav class="tabs" role="tablist">
+      <button class="tab active" data-tab="cat">Cat</button>
+      <button class="tab" data-tab="velg">Velg</button>
+      <button class="tab" data-tab="suspensi">Suspensi</button>
+      <button class="tab" data-tab="decal">Decal</button>
+      <button class="tab" data-tab="foto">Foto</button>
+    </nav>
+
+    <!-- CAT -->
+    <section class="tabpane active" id="tab-cat">
+      <h3>Warna bodi</h3>
+      <div class="swatches" id="paint-swatches"></div>
+      <label class="row">Custom <input type="color" id="paint-color"></label>
+      <h3>Finish</h3>
+      <div class="seg" id="paint-finish"></div>
+      <h3>Atap</h3>
+      <div class="seg" id="roof-mode">
+        <button data-v="body">Sewarna bodi</button>
+        <button data-v="black">Hitam gloss</button>
+        <button data-v="carbon">Karbon</button>
+      </div>
+      <h3>Kaca film</h3>
+      <label class="row">Kegelapan <input type="range" id="tint" min="0" max="1" step="0.01"><output id="tint-out"></output></label>
+    </section>
+
+    <!-- VELG -->
+    <section class="tabpane" id="tab-velg">
+      <h3>Model velg</h3>
+      <div class="cards" id="wheel-style"></div>
+      <label class="row">Ukuran <input type="range" id="wheel-size" min="14" max="20" step="1"><output id="wheel-size-out"></output></label>
+      <label class="row">Lebar <input type="range" id="wheel-width" min="6" max="10.5" step="0.5"><output id="wheel-width-out"></output></label>
+      <h3>Warna velg</h3>
+      <div class="swatches" id="wheel-swatches"></div>
+      <label class="row">Custom <input type="color" id="wheel-color"></label>
+      <h3>Kaliper rem</h3>
+      <div class="swatches" id="caliper-swatches"></div>
+    </section>
+
+    <!-- SUSPENSI -->
+    <section class="tabpane" id="tab-suspensi">
+      <h3>Preset</h3>
+      <div class="seg" id="stance-preset">
+        <button data-v="stock">Standar</button>
+        <button data-v="lowered">Ceper</button>
+        <button data-v="stance">Stance</button>
+        <button data-v="lifted">Offroad</button>
+      </div>
+      <h3>Atur manual</h3>
+      <label class="row">Ketinggian <input type="range" id="ride-height" min="-10" max="10" step="0.5"><output id="ride-height-out"></output></label>
+      <label class="row">Camber <input type="range" id="camber" min="0" max="8" step="0.5"><output id="camber-out"></output></label>
+      <label class="row">Lebar track <input type="range" id="track" min="0" max="6" step="0.5"><output id="track-out"></output></label>
+      <p class="hint">Track = seberapa jauh roda keluar (spacer / offset velg).</p>
+    </section>
+
+    <!-- DECAL -->
+    <section class="tabpane" id="tab-decal">
+      <h3>Tambah decal</h3>
+      <div class="decal-add">
+        <button class="btn" data-add="stripe">Racing stripe</button>
+        <button class="btn" data-add="number">Nomor balap</button>
+        <button class="btn" data-add="logo">Logo modifmobil.ai</button>
+        <button class="btn" data-add="text">Teks</button>
+        <label class="btn file">Upload gambar<input type="file" id="decal-upload" accept="image/png,image/jpeg,image/webp,image/svg+xml"></label>
+      </div>
+      <div id="decal-text-form" class="subform" hidden>
+        <label class="row">Teks <input type="text" id="decal-text" maxlength="24" value="STANCE NATION"></label>
+        <label class="row">Warna <input type="color" id="decal-text-color" value="#ffffff"></label>
+        <button class="btn primary" id="decal-text-go">Pilih tempat di bodi</button>
+      </div>
+      <div id="place-hint" class="place-hint" hidden>Klik di bodi mobil untuk menempel decal · <a href="#" id="place-cancel">batal</a></div>
+      <h3>Decal terpasang</h3>
+      <ul id="decal-list" class="decal-list"></ul>
+      <div id="decal-edit" class="subform" hidden>
+        <label class="row">Ukuran <input type="range" id="decal-size" min="0.1" max="2.5" step="0.01"><output id="decal-size-out"></output></label>
+        <label class="row">Putar <input type="range" id="decal-rot" min="-180" max="180" step="1"><output id="decal-rot-out"></output></label>
+        <label class="row check"><input type="checkbox" id="decal-mirror"> Cerminkan ke sisi lain</label>
+        <div class="row-btns">
+          <button class="btn" id="decal-move">Pindahkan</button>
+          <button class="btn danger" id="decal-delete">Hapus</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- FOTO -->
+    <section class="tabpane" id="tab-foto">
+      <h3>Sudut kamera</h3>
+      <div class="seg wrap" id="angles"></div>
+      <label class="row check"><input type="checkbox" id="auto-rotate"> Putar otomatis</label>
+      <h3>Latar</h3>
+      <div class="seg" id="scene-bg">
+        <button data-v="dark">Studio gelap</button>
+        <button data-v="light">Studio terang</button>
+      </div>
+      <h3>Ambil foto</h3>
+      <button class="btn" id="shot-one">Foto tampilan ini (PNG)</button>
+      <button class="btn primary" id="shot-pack">Ekspor before/after 5 sisi (.zip)</button>
+      <p class="hint">Zip berisi <code>before_depan.jpg</code>, <code>after_depan_samping.jpg</code>, dst. (1080×1350). Ekstrak, lalu:<br>
+      <code>python -m modifmobil import ~/Downloads/garasi-build nama-post</code></p>
+    </section>
+  </aside>
+
+  <main class="stage">
+    <canvas id="c"></canvas>
+    <div class="badge" id="state-badge">AFTER</div>
+    <div class="toast" id="toast" hidden></div>
+  </main>
+</div>
+<script type="module" src="main.js"></script>
+</body>
+</html>
