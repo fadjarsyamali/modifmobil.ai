@@ -1,0 +1,33 @@
+# Komparasi teknis Calya vs rival, Desember 2026.
+# Varian teratas matik masing-masing. Harga OTR Jakarta (bisa beda per dealer).
+# Sumber: auto2000.co.id (Calya harga & mesin), zigwheels.co.id / oto.com (dimensi Calya),
+#         daihatsu.co.id + oto.com (Sigra), zigwheels.co.id / gridoto.com / moladin.com (Brio Satya).
+mobil:
+  - key: calya
+    nama: Toyota Calya
+    varian: G AT
+    harga: 193.2
+  - key: sigra
+    nama: Daihatsu Sigra
+    varian: 1.2 R AT
+    harga: 186.0
+  - key: brio
+    nama: Honda Brio Satya
+    varian: E CVT
+    harga: 206.7
+
+# tiap baris: label, nilai [calya, sigra, brio], best: high|low|none (angka pertama di string dipakai)
+mesin:
+  - [Mesin,          ["1.2L 4-sil DOHC Dual VVT-i", "1.2L 4-sil DOHC (3NR-VE)", "1.2L 4-sil SOHC i-VTEC"], none]
+  - [Kapasitas,      ["1.197 cc", "1.197 cc", "1.199 cc"], none]
+  - [Bore x stroke,  ["72,5 x 72,5 mm", "72,5 x 72,5 mm", "73,0 x 71,6 mm"], none]
+  - [Tenaga,         ["88 PS @6.000", "88 PS @6.000", "89 PS @6.000"], high]
+  - [Torsi,          ["108 Nm @4.200", "108 Nm @4.200", "110 Nm @4.800"], high]
+  - [Transmisi,      ["Otomatis 4-speed", "Otomatis 4-speed", "CVT"], none]
+kaki:
+  - [Lebar,          ["1.655 mm", "1.655 mm", "1.680 mm"], high]
+  - [Tinggi,         ["1.600 mm", "1.600 mm", "1.485 mm"], none]
+  - [Ground clearance, ["180 mm", "180 mm", "n/a"], high]
+  - [Kursi,          ["7", "7", "5"], high]
+  - [Tangki BBM,     ["36 L", "36 L", "35 L"], high]
+kaki_sama: "Ketiganya sama: suspensi depan MacPherson strut, belakang torsion beam; rem depan cakram berventilasi, belakang tromol; ban 175/65 R14."
