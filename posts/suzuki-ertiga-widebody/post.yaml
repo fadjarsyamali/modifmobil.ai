@@ -1,0 +1,83 @@
+# ============ POST: suzuki-ertiga-widebody ============
+# Sumber: 2 gambar AI dari user (depan_samping & belakang_samping).
+# Foto standar kecil yang menempel di gambar asli dipotong jadi before_*.
+# Box after sengaja di bawah logo & foto sisipan supaya keduanya tidak ikut tampil.
+
+car:
+  make: Suzuki
+  model: Ertiga
+  color: Putih
+
+title: "ERTIGA → WIDEBODY"
+subtitle: "Konsep modif • Suzuki Ertiga"
+hook: "MPV keluarga paling kalem… sampai dikasih widebody + carbon. Masih mau bilang Ertiga mobil bapak-bapak? 😏🔥"
+
+layout: split
+enhance: natural
+
+mods:
+  - part: Warna
+    detail: Putih + atap hitam
+    angles: [depan_samping, belakang_samping]
+  - part: Body kit
+    detail: Widebody overfender baut, side skirt aksen merah
+    angles: [depan_samping, belakang_samping]
+  - part: Velg
+    detail: Gunmetal, kaliper merah
+  - part: Suspensi
+    detail: Ceper, ban rapat ke spakbor
+  - part: Bumper depan
+    detail: Splitter carbon, canard, intercooler, towing hook
+  - part: Kap mesin
+    detail: Ventilasi ganda
+  - part: Spoiler atap
+    detail: Roof spoiler + 3rd brake light
+  - part: Lampu belakang
+    detail: LED bar merah menyambung, garnish carbon
+  - part: Diffuser & knalpot
+    detail: Diffuser carbon aksen merah, quad tip
+
+angles:
+  depan_samping:    { box: [0.05, 0.39, 0.95, 0.82] }
+  belakang_samping: { box: [0.08, 0.41, 0.94, 0.81] }
+
+details:
+  - from: depan_samping
+    label: Bumper & intercooler
+    box: [0.44, 0.60, 0.95, 0.79]
+    before_box: [0.42, 0.50, 0.88, 0.95]
+    mods: [Bumper depan]
+    note: "Front-mount intercooler + towing hook merah"
+  - from: depan_samping
+    label: Kap mesin
+    box: [0.46, 0.50, 0.86, 0.62]
+    before_box: [0.40, 0.38, 0.88, 0.62]
+    mods: [Kap mesin]
+  - from: depan_samping
+    label: Velg & overfender
+    box: [0.28, 0.58, 0.56, 0.83]
+    before_box: [0.30, 0.58, 0.52, 0.96]
+    mods: [Velg, Body kit]
+  - from: belakang_samping
+    label: Spoiler atap
+    box: [0.50, 0.41, 0.88, 0.50]
+    before_box: [0.55, 0.08, 0.92, 0.32]
+    mods: [Spoiler atap]
+  - from: belakang_samping
+    label: Lampu belakang
+    box: [0.46, 0.48, 0.93, 0.61]
+    before_box: [0.55, 0.18, 0.98, 0.50]
+    mods: [Lampu belakang]
+  - from: belakang_samping
+    label: Diffuser & knalpot
+    box: [0.52, 0.65, 0.94, 0.78]
+    before_box: [0.55, 0.45, 0.98, 0.80]
+    mods: [Diffuser & knalpot]
+
+cover:
+  angle: depan_samping
+  after_box: [0.05, 0.39, 0.95, 0.82]
+outro:
+  enabled: true
+  angle: belakang_samping
+  cta: "Mau mobilmu dimodif AI?"
