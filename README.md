@@ -66,6 +66,11 @@ font (Bebas Neue, Oswald, Inter — lisensi OFL, ada di `brand/fonts`), nama sis
 python -m modifmobil brandkit    # -> brand/kit/: foto profil, cover highlight, brand sheet
 ```
 
+## Auto-post (tren → gambar AI → Instagram, 3x sehari)
+Lihat **[AUTOPOST.md](AUTOPOST.md)**: cari mobil yang lagi tren, ambil foto stok per sisi, edit dengan Gemini
+pakai prompt di `auto/prompts/widebody.yaml`, render carousel + caption, lalu posting lewat Instagram Graph API
+terjadwal di GitHub Actions.
+
 ## Pakai dengan Claude Code
 Repo ini punya project skill `.claude/skills/modifmobil-post`. Kirim gambar-gambarmu ke Claude Code dan bilang
 *"buatkan post carousel dari gambar ini"* — Claude akan memilah before/after per sisi, mengisi spek modif dari

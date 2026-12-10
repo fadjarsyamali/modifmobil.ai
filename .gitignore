@@ -4,3 +4,6 @@ __pycache__/
 
 # gambar mentah dari user (tidak di-commit)
 gambar/
+
+# post otomatis (hasil disimpan sebagai artifact GitHub Actions)
+posts/auto/

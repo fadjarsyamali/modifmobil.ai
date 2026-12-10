@@ -8,6 +8,7 @@
   grid    <post_dir>     foto + garis koordinat 0..1         -> out/grid/ (untuk isi `box` crop detail)
   brandkit               foto profil, cover highlight, brand sheet -> brand/kit/
   demo                   buat post contoh dengan gambar placeholder lalu build
+  auto ...               otomasi penuh: tren -> gambar AI -> carousel -> Instagram (lihat AUTOPOST.md)
 """
 from __future__ import annotations
 
@@ -48,7 +49,12 @@ def main(argv=None):
 
     sub.add_parser("brandkit")
     sub.add_parser("demo")
+    from .auto.cli import add_parser as add_auto
+    add_auto(sub)
     a = p.parse_args(argv)
+    if a.cmd == "auto":
+        from .auto.cli import main as auto_main
+        return auto_main(a)
     brand = load_brand()
 
     if a.cmd in ("new", "import"):

@@ -1,0 +1,83 @@
+# =============================================================
+#  AUTO-POST @modifmobil.ai — pengaturan
+#  Kunci API TIDAK ditulis di sini; pakai environment variable / GitHub Secrets:
+#    GEMINI_API_KEY, SERPER_API_KEY (atau GOOGLE_CSE_KEY + GOOGLE_CSE_CX),
+#    IG_USER_ID, IG_ACCESS_TOKEN, CLOUDINARY_CLOUD_NAME, CLOUDINARY_API_KEY, CLOUDINARY_API_SECRET
+# =============================================================
+
+timezone: Asia/Jakarta
+# Jam posting (WIB). Jadwal sebenarnya ada di .github/workflows/autopost.yml (dalam UTC = WIB - 7).
+# Default: pagi sebelum kerja, makan siang, malam setelah makan — jam ramai IG di Indonesia.
+post_times: ["07:17", "12:17", "19:17"]
+
+prompt_template: auto/prompts/widebody.yaml
+
+# 1. TREN — Google Trends (Indonesia, 7 hari terakhir) membandingkan kandidat di bawah.
+#    Kalau Google Trends gagal/limit, otomatis pakai rotasi: mobil yang paling lama tidak diposting.
+trends:
+  geo: ID
+  timeframe: now 7-d
+  cooldown_days: 21          # mobil yang sama tidak diposting lagi dalam N hari
+  candidates:                # model: dipakai untuk pencarian & prompt | badge: [BADGE] di prompt
+    - { model: "Toyota Avanza",        badge: GR }
+    - { model: "Toyota Veloz",         badge: GR }
+    - { model: "Toyota Calya",         badge: GR }
+    - { model: "Toyota Rush",          badge: GR }
+    - { model: "Toyota Raize",         badge: GR }
+    - { model: "Toyota Agya",          badge: GR }
+    - { model: "Toyota Innova Zenix",  badge: GR }
+    - { model: "Toyota Fortuner",      badge: GR }
+    - { model: "Toyota Yaris Cross",   badge: GR }
+    - { model: "Daihatsu Xenia",       badge: "D-SPORT" }
+    - { model: "Daihatsu Sigra",       badge: "D-SPORT" }
+    - { model: "Daihatsu Rocky",       badge: "D-SPORT" }
+    - { model: "Daihatsu Ayla",        badge: "D-SPORT" }
+    - { model: "Daihatsu Terios",      badge: "D-SPORT" }
+    - { model: "Honda Brio",           badge: RS }
+    - { model: "Honda HR-V",           badge: RS }
+    - { model: "Honda BR-V",           badge: RS }
+    - { model: "Honda WR-V",           badge: RS }
+    - { model: "Honda City Hatchback", badge: RS }
+    - { model: "Mitsubishi Xpander",   badge: RALLIART }
+    - { model: "Mitsubishi Xforce",    badge: RALLIART }
+    - { model: "Mitsubishi Pajero Sport", badge: RALLIART }
+    - { model: "Suzuki Ertiga",        badge: SPORT }
+    - { model: "Suzuki XL7",           badge: SPORT }
+    - { model: "Hyundai Creta",        badge: "N LINE" }
+    - { model: "Hyundai Stargazer",    badge: "N LINE" }
+
+# 2-3. CARI FOTO STOK per sisi. provider: serper (serper.dev) | google_cse (Google Custom Search JSON API)
+search:
+  provider: serper
+  gl: id
+  per_query: 8               # kandidat gambar per kata kunci (semua dicek Gemini)
+  min_width: 640
+  prefer_side: left          # "serong kiri"; kalau tidak ada, sisi kanan tetap dipakai
+  queries:
+    depan:            ["{car} front view", "{car} tampak depan"]
+    depan_samping:    ["{car} front three quarter view", "{car} tampak depan samping"]
+    samping:          ["{car} side view profile", "{car} tampak samping"]
+    belakang:         ["{car} rear view", "{car} tampak belakang"]
+    belakang_samping: ["{car} rear three quarter view", "{car} tampak belakang samping"]
+  min_angles: 3              # minimal sisi yang harus ketemu; kurang dari ini -> coba mobil lain
+
+# 6. GEMINI. Cek nama model terbaru di ai.google.dev kalau ada versi baru.
+gemini:
+  edit_model: gemini-2.5-flash-image     # edit gambar ("Nano Banana")
+  vision_model: gemini-2.5-flash         # memilah foto & mencari posisi part
+  aspect_ratio: "4:5"
+
+# 7. CAROUSEL. API Instagram membatasi carousel maks 10 gambar.
+render:
+  max_slides: 10
+  enhance: natural
+
+# 8. INSTAGRAM (Graph API, akun Business/Creator).
+#    Login via Facebook: https://graph.facebook.com/v21.0  |  Instagram Login: https://graph.instagram.com/v21.0
+instagram:
+  api_base: https://graph.facebook.com/v21.0
+
+# Instagram mengambil gambar dari URL publik -> slide di-upload dulu ke Cloudinary
+upload:
+  provider: cloudinary
+  folder: modifmobil

@@ -1,0 +1,75 @@
+# =============================================================
+#  TEMPLATE PROMPT: Performance Widebody (pastel sky blue)
+#  Placeholder: [CAR MODEL] dan [BADGE] diisi otomatis.
+#  Tiap sisi = intro + view + bagian (FRONT/SIDE/REAR) + SCENE.
+# =============================================================
+
+name: widebody
+title: "[MODEL] → WIDEBODY"          # judul slide 1 ([MODEL] = nama model tanpa merek)
+color: Pastel Sky Blue
+
+# Ditaruh paling awal: foto asli dikirim bersama prompt ini ke Gemini
+edit_instruction: >-
+  Use the attached photo as the exact reference for the car's body shape, proportions,
+  headlights, taillights, camera angle and framing. Keep the same viewpoint; replace the
+  background and lighting with the SCENE below. Do not change the car into a different model.
+
+intro: >-
+  Ultra-realistic automotive render of a [CAR MODEL] performance widebody concept,
+  keeping the original body shape, headlight and taillight design, painted pastel
+  light sky blue, glossy finish.
+
+sections:
+  FRONT: >-
+    full-width horizontal black slatted grille, two black hood vents/scoops, aggressive
+    lower bumper with large black mesh intercooler-style intake, red tow hook, carbon fiber
+    front splitter with thin red pinstripe, carbon canards and air curtains at bumper corners,
+    small [BADGE] performance badge on grille.
+  SIDE: >-
+    bolt-on widebody fender flares in body color with black trim edges, black fender vents
+    behind front wheels, air vents ahead of rear wheels, black lower door cladding, black side
+    skirts with red pinstripe, lowered sport suspension, very low ride height, dark tinted
+    windows, black mirrors. 21-22 inch dark gunmetal thin multi-spoke performance wheels,
+    low-profile tires, big brakes with red calipers.
+  REAR: >-
+    large carbon fiber swan-neck GT wing mounted above the tailgate with carbon endplates,
+    roof spoiler, original taillights connected by a thin red full-width LED light bar,
+    model name lettering on tailgate, small [BADGE] performance badge, black lower rear bumper,
+    aggressive carbon fiber rear diffuser with tall vertical fins and thin red accent line,
+    quad exhaust tips (two round tips on each side), air vents on rear bumper corners.
+
+scene: >-
+  SCENE: parked on dark asphalt in front of a dark concrete industrial wall, moody dramatic
+  studio lighting, soft reflections on the paint, [VIEW], photorealistic, 8k, sharp detail,
+  professional car photography, shot with 35mm lens.
+
+# Sudut kamera + bagian yang terlihat per sisi
+views:
+  depan:            { view: "straight-on front view, camera centered at headlight height", sections: [FRONT, SIDE] }
+  depan_samping:    { view: "3/4 front view from the left side", sections: [FRONT, SIDE, REAR] }
+  samping:          { view: "full left side profile view, camera perpendicular at wheel-hub height", sections: [SIDE, FRONT, REAR] }
+  belakang:         { view: "straight-on rear view, camera centered at taillight height, slightly low angle", sections: [REAR, SIDE] }
+  belakang_samping: { view: "rear 3/4 view from the left side, camera at slightly low angle", sections: [REAR, SIDE] }
+
+# Teks di slide & caption (harus cocok dengan prompt di atas). angles = slide sisi tempat poin muncul (maks 4/slide)
+mods:
+  - { part: Warna,          detail: "Pastel sky blue glossy",          angles: [depan_samping] }
+  - { part: Grille & kap,   detail: "Slat hitam + 2 ventilasi kap",    angles: [depan] }
+  - { part: Bumper depan,   detail: "Intake mesh + towing hook merah", angles: [depan, depan_samping] }
+  - { part: Splitter,       detail: "Carbon, pinstripe merah, canard", angles: [depan] }
+  - { part: Body kit,       detail: "Widebody overfender bolt-on",     angles: [depan_samping, samping, belakang_samping] }
+  - { part: Side skirt,     detail: "Hitam, pinstripe merah",          angles: [samping] }
+  - { part: Velg,           detail: "21-22\" gunmetal, kaliper merah", angles: [depan_samping, samping] }
+  - { part: Suspensi,       detail: "Ceper, ground clearance rendah",  angles: [samping] }
+  - { part: Sayap belakang, detail: "GT wing carbon swan-neck",        angles: [belakang, belakang_samping] }
+  - { part: Lampu belakang, detail: "LED bar merah full-width",        angles: [belakang, belakang_samping] }
+  - { part: Diffuser,       detail: "Carbon, fin vertikal, aksen merah", angles: [belakang] }
+  - { part: Knalpot,        detail: "Quad tip, 2 kiri 2 kanan",        angles: [belakang, belakang_samping] }
+
+# Kandidat slide detail (dipakai berurutan sampai batas slide). find = yang dicari Gemini di foto
+details:
+  - { from: depan,            label: "Bumper & splitter",  find: "the lower front bumper area including the air intake and the front lip", mods: [Bumper depan, Splitter] }
+  - { from: belakang,         label: "Diffuser & knalpot", find: "the lower rear bumper area including the diffuser and exhaust tips", mods: [Diffuser, Knalpot] }
+  - { from: samping,          label: "Velg & kaliper",     find: "the front wheel including the tire and brake", mods: [Velg] }
+  - { from: belakang_samping, label: "Sayap GT",           find: "the top rear of the car: tailgate top edge, roof spoiler and rear wing if present", mods: [Sayap belakang] }
+  - { from: depan_samping,    label: "Kap & lampu depan",  find: "the hood and the headlight closest to the camera", mods: [Grille & kap] }

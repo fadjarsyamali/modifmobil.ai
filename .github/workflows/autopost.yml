@@ -1,0 +1,81 @@
+# Auto-post @modifmobil.ai: 3x sehari — tren -> foto -> edit Gemini -> carousel -> Instagram.
+# AKTIFKAN dengan repository variable AUTOPOST_ENABLED = true
+# (Settings → Secrets and variables → Actions → Variables). Lihat AUTOPOST.md.
+name: autopost
+
+on:
+  schedule:
+    # Waktu dalam UTC (WIB = UTC+7). Jadwal GitHub bisa telat 5–30 menit saat ramai.
+    - cron: "17 0 * * *"    # 07:17 WIB
+    - cron: "17 5 * * *"    # 12:17 WIB
+    - cron: "17 12 * * *"   # 19:17 WIB
+  workflow_dispatch:
+    inputs:
+      car:
+        description: "Paksa mobil tertentu (kosong = ikut tren)"
+        required: false
+      dry_run:
+        description: "Jangan posting ke Instagram (cek hasil saja)"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: autopost
+  cancel-in-progress: false
+
+jobs:
+  post:
+    if: vars.AUTOPOST_ENABLED == 'true' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Install
+        run: pip install -r requirements.txt -r requirements-auto.txt
+
+      - name: Generate & publish
+        env:
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          SERPER_API_KEY: ${{ secrets.SERPER_API_KEY }}
+          GOOGLE_CSE_KEY: ${{ secrets.GOOGLE_CSE_KEY }}
+          GOOGLE_CSE_CX: ${{ secrets.GOOGLE_CSE_CX }}
+          IG_USER_ID: ${{ secrets.IG_USER_ID }}
+          IG_ACCESS_TOKEN: ${{ secrets.IG_ACCESS_TOKEN }}
+          CLOUDINARY_CLOUD_NAME: ${{ secrets.CLOUDINARY_CLOUD_NAME }}
+          CLOUDINARY_API_KEY: ${{ secrets.CLOUDINARY_API_KEY }}
+          CLOUDINARY_API_SECRET: ${{ secrets.CLOUDINARY_API_SECRET }}
+          INPUT_CAR: ${{ inputs.car }}
+          INPUT_DRY_RUN: ${{ inputs.dry_run }}
+        run: |
+          args=()
+          if [ -n "$INPUT_CAR" ]; then args+=(--car "$INPUT_CAR"); fi
+          if [ "$INPUT_DRY_RUN" = "true" ]; then args+=(--dry-run); fi
+          python -m modifmobil auto run "${args[@]}"
+
+      - name: Simpan hasil (slide, caption, prompt) sebagai artifact
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: post-${{ github.run_id }}
+          path: posts/auto/
+          if-no-files-found: ignore
+          retention-days: 30
+
+      - name: Simpan riwayat posting
+        if: always()
+        run: |
+          git config user.name "modifmobil-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add state/history.json 2>/dev/null || exit 0
+          git diff --cached --quiet && exit 0
+          git commit -m "autopost: update history"
+          git pull --rebase && git push
