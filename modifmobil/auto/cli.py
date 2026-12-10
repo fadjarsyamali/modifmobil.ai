@@ -2,7 +2,9 @@
 
   models                      daftar model Gemini yang tersedia untuk API key kamu
   trends                      ranking mobil (Google Trends Indonesia, atau rotasi)
-  generate [--car "Toyota Avanza"]   cari foto -> edit Gemini -> carousel + caption (tanpa posting)
+  prepare  [--car ...] [--no-check]  TANPA billing: cari foto + siapkan prompt -> kamu edit di aplikasi Gemini
+  finish <post_dir> [--no-detect]    TANPA billing: ambil hasil edit dari hasil/ -> carousel + caption
+  generate [--car "Toyota Avanza"]   cari foto -> edit Gemini API -> carousel + caption (butuh billing)
   publish <post_dir> [--dry-run]     posting carousel yang sudah jadi ke Instagram
   run [--dry-run]             satu slot jadwal: pilih mobil tren -> generate -> publish
 
@@ -23,14 +25,19 @@ def add_parser(sub):
     s.add_parser("models")
     t = s.add_parser("trends")
     t.add_argument("--offline", action="store_true")
-    for name in ("generate", "run"):
+    for name in ("generate", "run", "prepare"):
         p = s.add_parser(name)
         p.add_argument("--car", help="paksa mobil tertentu (nama sama seperti di auto.yaml)")
         p.add_argument("--offline", action="store_true", help="tanpa API: pakai foto lokal & edit palsu")
         p.add_argument("--images", help="folder foto lokal untuk --offline")
+        if name == "prepare":
+            p.add_argument("--no-check", action="store_true", help="jangan cek foto dengan Gemini (hemat kuota)")
         if name == "run":
             p.add_argument("--dry-run", action="store_true", help="jangan posting, tampilkan saja")
             p.add_argument("--tries", type=int, default=3, help="coba berapa mobil kalau gagal")
+    f = s.add_parser("finish")
+    f.add_argument("post_dir")
+    f.add_argument("--no-detect", action="store_true", help="tanpa Gemini: tanpa crop otomatis & slide detail")
     pb = s.add_parser("publish")
     pb.add_argument("post_dir")
     pb.add_argument("--dry-run", action="store_true")
@@ -66,7 +73,13 @@ def _main(a):
         publish(Path(a.post_dir), cfg, dry_run=a.dry_run)
         return
 
-    from .pipeline import generate
+    if a.auto_cmd == "finish":
+        from .pipeline import finish
+        if not finish(cfg, Path(a.post_dir), detect=not a.no_detect):
+            raise SystemExit(1)
+        return
+
+    from .pipeline import generate, prepare
     from .trends import rank_cars
     offline_dir = None
     if a.offline:
@@ -80,7 +93,10 @@ def _main(a):
         cars, src = rank_cars(cfg, offline=a.offline)
     tries = getattr(a, "tries", 1) if not a.car else 1
     for cand in cars[:tries]:
-        post_dir = generate(cfg, cand, offline_dir, trend_source=src)
+        if a.auto_cmd == "prepare":
+            post_dir = prepare(cfg, cand, offline_dir, trend_source=src, check=not a.no_check and not a.offline)
+        else:
+            post_dir = generate(cfg, cand, offline_dir, trend_source=src)
         if not post_dir:
             continue
         if a.auto_cmd == "run":
