@@ -14,6 +14,19 @@ Setiap run menyimpan slide, caption dan prompt sebagai **artifact** di GitHub Ac
 
 ---
 
+## Tanpa billing Gemini (edit manual di aplikasi Gemini)
+Butuh `SERPER_API_KEY`; `GEMINI_API_KEY` opsional (tier gratis cukup untuk cek foto & crop otomatis).
+```bash
+python -m modifmobil auto prepare                 # mobil tren -> foto stok + prompt per sisi
+#   buka posts\auto\<folder>\untuk_gemini\CARA_EDIT.txt, edit tiap foto di gemini.google.com,
+#   simpan hasilnya di posts\auto\<folder>\hasil\ sebagai depan.jpg, depan_samping.jpg, ...
+python -m modifmobil auto finish posts\auto\<folder>   # -> carousel + caption di out\
+```
+Kuota Gemini gratis habis? `prepare --no-check` (pilih foto teratas tanpa dicek, cadangan di `kandidat\`)
+dan `finish --no-detect` (tanpa crop otomatis & slide detail). Posting manual dari HP, atau `auto publish`.
+
+---
+
 ## Yang perlu disiapkan (sekali saja)
 
 ### 1. Gemini API key
