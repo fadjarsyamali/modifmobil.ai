@@ -23,7 +23,10 @@ def _sdk():
     from google import genai
     from google.genai import types
     if _client is None:
-        _client = genai.Client(api_key=secret("GEMINI_API_KEY"))
+        try:  # don't wait forever on a hung request (ms)
+            _client = genai.Client(api_key=secret("GEMINI_API_KEY"), http_options=types.HttpOptions(timeout=120_000))
+        except (AttributeError, TypeError):
+            _client = genai.Client(api_key=secret("GEMINI_API_KEY"))
     return _client, types
 
 
@@ -63,6 +66,7 @@ def _retry(fn, tries: int = 3):
 
 # --------------------------------------------------------------------------- model choice
 _chosen: dict[str, str] = {}
+_lock = __import__("threading").Lock()
 
 
 def list_models() -> list[str]:
@@ -84,8 +88,13 @@ def _version(name: str) -> float:
 def model(kind: str, configured: str | None) -> str:
     """kind = 'vision' | 'image'. `configured` = name from auto.yaml or 'auto'.
     If the configured model isn't offered to this API key, pick the newest suitable one."""
-    if kind in _chosen:
-        return _chosen[kind]
+    with _lock:
+        if kind in _chosen:
+            return _chosen[kind]
+        return _choose(kind, configured)
+
+
+def _choose(kind: str, configured: str | None) -> str:
     names = list_models()
     if configured and configured != "auto" and configured in names:
         _chosen[kind] = configured

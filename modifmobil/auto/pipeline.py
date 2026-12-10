@@ -7,6 +7,7 @@ whole flow can be tested without API keys: photos come from a local folder named
 from __future__ import annotations
 
 import shutil
+from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
@@ -22,6 +23,7 @@ from . import gemini
 from .config import WORK_DIR, AutoConfig, add_history
 from .search import download, image_urls
 
+CHECK_WORKERS = 6
 ANGLE_ORDER = ["depan", "depan_samping", "samping", "belakang", "belakang_samping"]
 
 
@@ -49,28 +51,45 @@ def find_stock_photos(cfg: AutoConfig, car: str, work: Path, offline_dir: Path |
     prefer = s.get("prefer_side", "left")
     pool: dict[str, Path] = {}
     for angle in ANGLE_ORDER:
+        print(f"    cari & unduh foto {angle}…", flush=True)
         for url in image_urls(cfg, car, angle):
             if url not in pool:
                 p = download(url, work / "candidates", int(s.get("min_width", 640)))
                 if p:
                     pool[url] = p
-    print(f"    {len(pool)} foto kandidat diunduh, dicek Gemini…")
+    total = len(pool)
+    print(f"    {total} foto kandidat diunduh, dicek Gemini ({CHECK_WORKERS} sekaligus)…", flush=True)
     best: dict[str, tuple[float, str, Path]] = {}
-    for url, p in pool.items():
-        try:
-            c = gemini.classify(p, car, g["vision_model"])
-        except gemini.FatalGeminiError:
-            raise
-        except Exception as e:  # noqa: BLE001
-            print(f"    ! cek foto gagal: {e}")
-            continue
-        a = c.get("angle")
-        if a not in ANGLE_ORDER or not (c.get("is_target_car") and c.get("is_stock") and c.get("clean")):
-            continue
-        w = Image.open(p).width
-        score = float(c.get("quality", 3)) * 10 + (6 if c.get("side") in (prefer, "center") else 0) + min(w / 400, 5)
-        if a not in best or score > best[a][0]:
-            best[a] = (score, url, p)
+
+    def check(item):
+        url, p = item
+        return url, p, gemini.classify(p, car, g["vision_model"])
+
+    gemini.model("vision", g["vision_model"])  # choose once, before the threads start
+    done = 0
+    with ThreadPoolExecutor(max_workers=CHECK_WORKERS) as ex:
+        futures = [ex.submit(check, it) for it in pool.items()]
+        for fut in as_completed(futures):
+            done += 1
+            try:
+                url, p, c = fut.result()
+            except gemini.FatalGeminiError:
+                for f in futures:
+                    f.cancel()
+                raise
+            except Exception as e:  # noqa: BLE001
+                print(f"    [{done}/{total}] gagal: {str(e)[:120]}", flush=True)
+                continue
+            a = c.get("angle")
+            ok = a in ANGLE_ORDER and c.get("is_target_car") and c.get("is_stock") and c.get("clean")
+            print(f"    [{done}/{total}] {a if ok else 'ditolak'}", flush=True)
+            if not ok:
+                continue
+            w = Image.open(p).width
+            score = float(c.get("quality", 3)) * 10 + (6 if c.get("side") in (prefer, "center") else 0) + min(w / 400, 5)
+            if a not in best or score > best[a][0]:
+                best[a] = (score, url, p)
+    print(f"    sisi ketemu: {', '.join(a for a in ANGLE_ORDER if a in best) or '-'}", flush=True)
     return {a: {"path": p, "source": url} for a, (_, url, p) in best.items()}
 
 
@@ -112,7 +131,7 @@ def generate(cfg: AutoConfig, cand: dict, offline_dir: Path | None = None, trend
         after = img_dir / f"after_{angle}.jpg"
         prompts[angle] = build_prompt(tpl, angle, car, badge)
         sources[angle] = photos[angle]["source"]
-        print(f"  edit {angle}…")
+        print(f"  edit {angle}… (bisa 10-60 detik)", flush=True)
         try:
             if offline_dir:
                 _fake_edit(before, after)
