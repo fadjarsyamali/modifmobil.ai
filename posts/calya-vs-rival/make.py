@@ -11,7 +11,7 @@ import sys
 from pathlib import Path
 
 import yaml
-from PIL import Image, ImageDraw
+from PIL import Image, ImageDraw, ImageFilter
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
@@ -25,6 +25,7 @@ CARS = D["mobil"]
 M = 64
 BG, SURF, TXT, MUTED = B.color("bg"), B.color("surface"), B.color("text"), B.color("muted")
 ACC, LIME = B.color("accent"), B.color("accent2")
+BAR = (78, 78, 88)
 CAR_COL = {"calya": ACC, "sigra": LIME, "brio": (120, 190, 255)}
 SOURCE = "SUMBER: AUTO2000, DAIHATSU.CO.ID, OTO.COM, ZIGWHEELS, GRIDOTO · DES 2026"
 
@@ -92,8 +93,17 @@ def photo(key: str, w: int, h: int, view: str | None = None):
     p = photo_path(key, view)
     if p:
         cfg = (D.get("foto") or {}).get(p.stem, {})
-        return cover_crop(Image.open(p), w, h, focus=tuple(cfg.get("focus", (0.5, 0.55))),
-                          zoom=cfg.get("zoom", 1.0))
+        src = Image.open(p)
+        focus, zoom = tuple(cfg.get("focus", (0.5, 0.55))), cfg.get("zoom", 1.0)
+        if w / h <= 2.0:
+            return cover_crop(src, w, h, focus=focus, zoom=zoom)
+        # bidang sangat lebar: mobil utuh di kanan, latar = foto yang sama diburamkan & digelapkan
+        bg = cover_crop(src, w, h, sharpen=False).resize((max(w // 10, 1), max(h // 10, 1)))
+        bg = bg.filter(ImageFilter.GaussianBlur(3)).resize((w, h), Image.LANCZOS)
+        bg = Image.blend(bg, Image.new("RGB", (w, h), BG), 0.55)
+        cw = int(h * 1.55)
+        bg.paste(cover_crop(src, cw, h, focus=focus, zoom=zoom), (w - cw, 0))
+        return bg
     ph = Image.new("RGB", (w, h), (24, 24, 29))
     d = ImageDraw.Draw(ph)
     col = CAR_COL[key]
@@ -195,7 +205,7 @@ def s_cover(i, n):
         draw_text(d, (M + 2, y + 102), c["varian"], lab(26, "Regular"), MUTED)
         draw_text(d, (M + 2, y + bh - 66), rp(c["harga"]), lab(40, "Bold"), CAR_COL[c["key"]])
     draw_text(d, (W - M, H - 92), "GESER  →", disp(52), ACC, anchor="ra")
-    footer(d, "HARGA OTR JAKARTA, VARIAN MATIK TERTINGGI")
+    footer(d, "HARGA OTR JAKARTA, VARIAN MATIK TERTINGGI · FOTO: WIKIMEDIA COMMONS, CC BY-SA 4.0")
     return img
 
 
@@ -257,25 +267,30 @@ def s_table(key, kicker, big):
 
 def s_size(i, n):
     img, d = canvas(i, n)
-    y = title(d, 140, "UKURAN BODI · PANJANG", "CALYA LEBIH\nPANJANG 31,5 CM", 96)
-    length = {"calya": 4110, "sigra": 4110, "brio": 3795}
-    full = W - 2 * M
-    y += 34
-    ph = 170
+    y = title(d, 140, "UKURAN BODI", "CALYA LEBIH\nPANJANG 31,5 CM", 96)
+    dims = {"calya": (4110, 2525), "sigra": (4110, 2525), "brio": (3795, 2405)}
+    tw, th = 300, 200
+    x0 = M + tw + 30
+    full = W - M - x0
+    y += 40
     for c in CARS:
-        L = length[c["key"]]
-        draw_text(d, (M, y), short(c), disp(48), TXT)
-        draw_text(d, (W - M, y + 6), f"{L:,} mm".replace(",", "."), lab(34, "Bold"), CAR_COL[c["key"]], anchor="ra")
-        y += 56
-        w = int(full * L / 4110)
-        paste_round(img, photo(c["key"], w, ph, "samping"), (M, y), 12)
-        d.rectangle((M, y + ph + 6, M + w, y + ph + 14), fill=CAR_COL[c["key"]])
-        y += ph + 36
-    ls = wrap(d, "Panjang garis di bawah foto = panjang bodi. Jarak sumbu roda: Calya & Sigra 2.525 mm, Brio 2.405 mm. "
-                 "Brio lebih pendek tapi 2,5 cm lebih lebar.", body(27), W - 2 * M)
+        L, wb = dims[c["key"]]
+        col = CAR_COL[c["key"]]
+        paste_round(img, photo(c["key"], tw, th, "depan"), (M, y), 12)
+        draw_text(d, (x0, y), short(c), disp(52), TXT)
+        for j, (lbl, v) in enumerate((("PANJANG", L), ("SUMBU RODA", wb))):
+            by = y + 70 + j * 66
+            bw = full * v / 4110
+            d.rounded_rectangle((x0, by, x0 + bw, by + 40), radius=4, fill=col if j == 0 else BAR)
+            draw_text(d, (x0 + 14, by + 20), lbl, lab(22, "SemiBold"), BG if j == 0 else TXT, anchor="lm")
+            draw_text(d, (x0 + bw - 14, by + 20), f"{v:,} mm".replace(",", "."), lab(26, "Bold"),
+                      BG if j == 0 else TXT, anchor="rm")
+        y += th + 46
+    ls = wrap(d, "Bodi & sumbu roda lebih panjang = muat 3 baris kursi. Brio 31,5 cm lebih pendek, "
+                 "tapi 2,5 cm lebih lebar (1.680 vs 1.655 mm).", body(28), W - 2 * M)
     for ln in ls:
-        draw_text(d, (M, y), ln, body(27), TXT)
-        y += 38
+        draw_text(d, (M, y), ln, body(28), TXT)
+        y += 40
     footer(d)
     return img
 
@@ -358,7 +373,7 @@ def s_cta(i, n):
         y += 48
     d.rounded_rectangle((M, H - 290, W - M, H - 160), radius=18, fill=ACC)
     draw_text(d, (W / 2, H - 225), "FOLLOW " + B.data["handle"].upper(), disp(80), BG, anchor="mm")
-    footer(d)
+    footer(d, "FOTO: ALEX NEMAN, ANDRA FEBRIAN / WIKIMEDIA COMMONS, CC BY-SA 4.0")
     return img
 
 
