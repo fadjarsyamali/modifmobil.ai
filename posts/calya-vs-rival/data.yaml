@@ -31,3 +31,12 @@ kaki:
   - [Kursi,          ["7", "7", "5"], high]
   - [Tangki BBM,     ["36 L", "36 L", "35 L"], high]
 kaki_sama: "Ketiganya sama: suspensi depan MacPherson strut, belakang torsion beam; rem depan cakram berventilasi, belakang tromol; ban 175/65 R14."
+
+# FOTO: taruh di images/ dengan nama <mobil>_<sisi>.jpg (png/webp juga bisa):
+#   calya_depan.jpg   calya_samping.jpg
+#   sigra_depan.jpg   sigra_samping.jpg
+#   brio_depan.jpg    brio_samping.jpg
+# depan = depan-samping (3/4), samping = profil samping lurus. Belum ada foto -> kotak placeholder.
+# Atur crop per foto (opsional):
+# foto:
+#   calya_depan: {focus: [0.5, 0.55], zoom: 1.1}

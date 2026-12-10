@@ -16,7 +16,7 @@ from PIL import Image, ImageDraw
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE.parent.parent))
 from modifmobil.brand import load_brand  # noqa: E402
-from modifmobil.draw import draw_text, text_w, wrap  # noqa: E402
+from modifmobil.draw import cover_crop, draw_text, text_w, wrap  # noqa: E402
 
 B = load_brand()
 W, H = B.W, B.H
@@ -72,20 +72,82 @@ def first_num(s: str):
     return float(m.group().replace(".", "").replace(",", ".")) if m else None
 
 
-def car_header(d, y, x0, colw):
+IMG_DIR = HERE / "images"
+EXTS = (".jpg", ".jpeg", ".png", ".webp")
+
+
+def photo_path(key: str, view: str | None = None):
+    names = ([f"{key}_{view}"] if view else []) + [key]
+    for nm in names:
+        for e in EXTS:
+            p = IMG_DIR / f"{nm}{e}"
+            if p.exists():
+                return p
+    return None
+
+
+def photo(key: str, w: int, h: int, view: str | None = None):
+    """Foto mobil dari images/<key>_<view>.jpg (atau images/<key>.jpg), di-crop pas.
+    Belum ada fotonya: kotak placeholder bertuliskan FOTO <MOBIL>."""
+    p = photo_path(key, view)
+    if p:
+        cfg = (D.get("foto") or {}).get(p.stem, {})
+        return cover_crop(Image.open(p), w, h, focus=tuple(cfg.get("focus", (0.5, 0.55))),
+                          zoom=cfg.get("zoom", 1.0))
+    ph = Image.new("RGB", (w, h), (24, 24, 29))
+    d = ImageDraw.Draw(ph)
+    col = CAR_COL[key]
+    for x in range(-h, w, 28):
+        d.line((x, h, x + h, 0), fill=tuple(int(c * 0.18 + 24 * 0.82) for c in col), width=6)
+    name = next(c["nama"] for c in CARS if c["key"] == key).split(" ", 1)[1].upper()
+    f = disp(max(22, min(56, h // 4)))
+    draw_text(d, (w / 2, h / 2), "FOTO " + name, f, MUTED, anchor="mm")
+    return ph
+
+
+def paste_round(img: Image.Image, ph: Image.Image, xy, r: int = 16):
+    mask = Image.new("L", ph.size, 0)
+    ImageDraw.Draw(mask).rounded_rectangle((0, 0, ph.width - 1, ph.height - 1), radius=r, fill=255)
+    img.paste(ph, (int(xy[0]), int(xy[1])), mask)
+
+
+def fade(img: Image.Image, box, direction: str = "left", strength: int = 235):
+    """Gelapkan sebagian foto (gradasi) supaya teks di atasnya terbaca."""
+    x0, y0, x1, y1 = map(int, box)
+    w, h = x1 - x0, y1 - y0
+    n = w if direction == "left" else h
+    ramp = []
+    for i in range(n):
+        t = i / max(n - 1, 1)
+        ramp.append(int(strength * max(0.0, 1 - t / 0.75) ** 1.4) if direction == "left" else int(strength * t ** 1.6))
+    if direction == "left":
+        g = Image.new("L", (n, 1))
+        g.putdata(ramp)
+    else:
+        g = Image.new("L", (1, n))
+        g.putdata(ramp)
+    g = g.resize((w, h))
+    img.paste(Image.new("RGB", (w, h), BG), (x0, y0), g)
+
+
+
+def car_header(img, d, y, x0, colw, thumb_h=150):
     for k, c in enumerate(CARS):
-        x = x0 + k * colw
-        d.rectangle((x + 6, y, x + colw - 6, y + 6), fill=CAR_COL[c["key"]])
+        x = int(x0 + k * colw)
+        tw = int(colw - 12)
+        paste_round(img, photo(c["key"], tw, thumb_h, "depan"), (x + 6, y), 12)
+        yy = y + thumb_h + 12
+        d.rectangle((x + 6, yy, x + colw - 6, yy + 6), fill=CAR_COL[c["key"]])
         name = c["nama"].split(" ", 1)[1].upper()
-        draw_text(d, (x + 6, y + 18), name, disp(54), TXT)
-        draw_text(d, (x + 6, y + 72), c["varian"], lab(24, "Regular"), MUTED)
-    return y + 122
+        draw_text(d, (x + 6, yy + 16), name, disp(50), TXT)
+        draw_text(d, (x + 6, yy + 66), c["varian"], lab(24, "Regular"), MUTED)
+    return y + thumb_h + 12 + 112
 
 
-def spec_table(d, y, rows, label_w=250):
+def spec_table(img, d, y, rows, label_w=250, thumb_h=150):
     x0 = M + label_w
     colw = (W - M - x0) / len(CARS)
-    y = car_header(d, y, x0, colw)
+    y = car_header(img, d, y, x0, colw, thumb_h)
     for r, (label, vals, best) in enumerate(rows):
         f = body(30, "Medium")
         lines = [wrap(d, v, f, colw - 22) for v in vals]
@@ -113,66 +175,81 @@ def spec_table(d, y, rows, label_w=250):
 
 
 # ---------------------------------------------------------------- slides
+def short(c):
+    return c["nama"].split(" ", 1)[1].upper()
+
+
 def s_cover(i, n):
     img, d = canvas(i, n)
-    draw_text(d, (M, 190), "KOMPARASI TEKNIS LCGC 2026", lab(34, "SemiBold"), ACC)
-    y = 240
-    for line in ("CALYA", "VS RIVALNYA"):
-        draw_text(d, (M, y), line, disp(200), TXT)
-        y += 178
-    y += 70
-    for c in CARS:
-        d.rounded_rectangle((M, y, W - M, y + 150), radius=16, fill=SURF)
-        d.rounded_rectangle((M, y, M + 14, y + 150), radius=6, fill=CAR_COL[c["key"]])
-        draw_text(d, (M + 44, y + 26), c["nama"].upper(), disp(64), TXT)
-        draw_text(d, (M + 46, y + 98), c["varian"], lab(26, "Regular"), MUTED)
-        draw_text(d, (W - M - 36, y + 75), rp(c["harga"]), lab(40, "Bold"), CAR_COL[c["key"]], anchor="rm")
-        y += 170
-    draw_text(d, (W - M, H - 120), "GESER  →", disp(60), ACC, anchor="ra")
-    footer(d, "HARGA OTR JAKARTA, VARIAN MATIK TERTINGGI · BISA BEDA PER DEALER")
+    draw_text(d, (M, 140), "KOMPARASI TEKNIS LCGC 2026", lab(32, "SemiBold"), ACC)
+    draw_text(d, (M, 182), "CALYA", disp(170), TXT)
+    draw_text(d, (M, 334), "VS RIVALNYA", disp(170), TXT)
+    top, bottom, gap = 545, H - 110, 10
+    bh = (bottom - top - gap * 2) // 3
+    for k, c in enumerate(CARS):
+        y = top + k * (bh + gap)
+        img.paste(photo(c["key"], W, bh, "depan"), (0, y))
+        fade(img, (0, y, W, y + bh), "left", 245)
+        d.rectangle((0, y, 14, y + bh), fill=CAR_COL[c["key"]])
+        draw_text(d, (M, y + 34), c["nama"].upper(), disp(62), TXT)
+        draw_text(d, (M + 2, y + 102), c["varian"], lab(26, "Regular"), MUTED)
+        draw_text(d, (M + 2, y + bh - 66), rp(c["harga"]), lab(40, "Bold"), CAR_COL[c["key"]])
+    draw_text(d, (W - M, H - 92), "GESER  →", disp(52), ACC, anchor="ra")
+    footer(d, "HARGA OTR JAKARTA, VARIAN MATIK TERTINGGI")
     return img
 
 
 def s_twin(i, n):
     img, d = canvas(i, n)
-    y = title(d, 150, "CALYA & SIGRA", "SAUDARA KEMBAR,\nBEDA MEREK", 104)
-    y += 30
+    y = title(d, 140, "CALYA & SIGRA", "SAUDARA KEMBAR,\nBEDA MEREK", 96)
+    y += 24
+    pw, ph = (W - 2 * M - 20) // 2, 330
+    for k, c in enumerate(CARS[:2]):
+        x = M + k * (pw + 20)
+        paste_round(img, photo(c["key"], pw, ph, "depan"), (x, y))
+        fade(img, (x, y + ph - 120, x + pw, y + ph), "bottom", 230)
+        d.rectangle((x, y + ph - 8, x + pw, y + ph), fill=CAR_COL[c["key"]])
+        draw_text(d, (x + 24, y + ph - 80), short(c), disp(60), TXT)
+    d.ellipse((W / 2 - 44, y + ph / 2 - 44, W / 2 + 44, y + ph / 2 + 44), fill=BG, outline=TXT, width=3)
+    draw_text(d, (W / 2, y + ph / 2 + 2), "=", disp(70), TXT, anchor="mm")
+    y += ph + 44
     blocks = [
-        ("SAMA PERSIS", ACC, ["Dibuat Daihatsu di platform yang sama, Toyota menjualnya sebagai Calya",
-                             "Mesin 1.2L 88 PS / 108 Nm, transmisi, kaki-kaki",
-                             "Dimensi 4.110 x 1.655 x 1.600 mm, 7 kursi"]),
-        ("YANG BEDA", LIME, ["Wajah, warna dan fitur kabin tiap varian",
-                            "Sigra facelift 1.2 R: head unit 7\" Android Auto & Apple CarPlay",
-                            "Harga: Sigra 1.2 R AT Rp7,2 jt lebih murah dari Calya G AT"]),
-        ("RIVAL BEDA KUBU", CAR_COL["brio"], ["Honda Brio Satya: harga mirip, tapi hatchback 5 kursi",
-                                              "Mesin SOHC i-VTEC + transmisi CVT"]),
+        ("SAMA PERSIS", ACC, ["Dibuat Daihatsu di platform yang sama",
+                             "Mesin 1.2L 88 PS / 108 Nm, transmisi & kaki-kaki",
+                             "Bodi 4.110 x 1.655 x 1.600 mm, 7 kursi"]),
+        ("YANG BEDA", LIME, ["Wajah, warna & fitur kabin",
+                            "Sigra 1.2 R facelift: head unit 7\" Android Auto & CarPlay",
+                            "Sigra 1.2 R AT Rp7,2 jt lebih murah dari Calya G AT"]),
     ]
     for head, col, items in blocks:
-        draw_text(d, (M, y), head, lab(32, "Bold"), col)
-        y += 54
+        draw_text(d, (M, y), head, lab(30, "Bold"), col)
+        y += 48
         for it in items:
-            ls = wrap(d, it, body(33), W - 2 * M - 40)
-            d.ellipse((M + 2, y + 15, M + 16, y + 29), fill=col)
+            ls = wrap(d, it, body(29), W - 2 * M - 40)
+            d.ellipse((M + 2, y + 13, M + 15, y + 26), fill=col)
             for ln in ls:
-                draw_text(d, (M + 34, y), ln, body(33), TXT)
-                y += 46
-            y += 10
-        y += 26
+                draw_text(d, (M + 32, y), ln, body(29), TXT)
+                y += 40
+            y += 6
+        y += 22
     footer(d)
     return img
+
+
+TH = {"mesin": 110}
 
 
 def s_table(key, kicker, big):
     def fn(i, n):
         img, d = canvas(i, n)
-        y = title(d, 150, kicker, big, 100)
-        yy = spec_table(d, y + 40, D[key]) + 90
+        y = title(d, 140, kicker, big, 96)
+        yy = spec_table(img, d, y + 24, D[key], thumb_h=TH.get(key, 150)) + 80
         note = D.get(key + "_sama")
         if note:
-            ls = wrap(d, note, body(30, "Medium"), W - 2 * M - 70)
-            d.rounded_rectangle((M, yy, W - M, yy + 50 + len(ls) * 44), radius=16, fill=SURF)
+            ls = wrap(d, note, body(28, "Medium"), W - 2 * M - 70)
+            d.rounded_rectangle((M, yy, W - M, yy + 44 + len(ls) * 40), radius=16, fill=SURF)
             for j, ln in enumerate(ls):
-                draw_text(d, (M + 36, yy + 26 + j * 44), ln, body(30, "Medium"), TXT)
+                draw_text(d, (M + 36, yy + 22 + j * 40), ln, body(28, "Medium"), TXT)
         footer(d)
         return img
     return fn
@@ -180,117 +257,115 @@ def s_table(key, kicker, big):
 
 def s_size(i, n):
     img, d = canvas(i, n)
-    y = title(d, 150, "UKURAN BODI", "CALYA LEBIH\nPANJANG 31,5 CM", 100)
-    vals = {"Panjang": [4110, 4110, 3795], "Jarak sumbu roda": [2525, 2525, 2405]}
-    mx = 4110
-    x0 = M + 210
-    full = W - M - x0 - 150
-    y += 60
-    for label, vs in vals.items():
-        draw_text(d, (M, y), label.upper(), lab(30, "SemiBold"), MUTED)
-        y += 54
-        for k, c in enumerate(CARS):
-            draw_text(d, (M, y + 22), c["nama"].split(" ", 1)[1].upper(), lab(26, "SemiBold"), TXT, anchor="lm")
-            w = full * vs[k] / mx
-            d.rounded_rectangle((x0, y, x0 + w, y + 44), radius=4, fill=CAR_COL[c["key"]])
-            draw_text(d, (x0 + w + 14, y + 22), f"{vs[k]:,} mm".replace(",", "."), lab(28, "Bold"), TXT, anchor="lm")
-            y += 62
-        y += 40
-    y += 10
-    ls = wrap(d, "Bodi lebih panjang + sumbu roda lebih jauh = muat 3 baris kursi. Brio lebih pendek "
-                 "dan lebih lebar 2,5 cm: lebih lincah di kota, tapi cuma 5 kursi.", body(30), W - 2 * M)
+    y = title(d, 140, "UKURAN BODI · PANJANG", "CALYA LEBIH\nPANJANG 31,5 CM", 96)
+    length = {"calya": 4110, "sigra": 4110, "brio": 3795}
+    full = W - 2 * M
+    y += 34
+    ph = 170
+    for c in CARS:
+        L = length[c["key"]]
+        draw_text(d, (M, y), short(c), disp(48), TXT)
+        draw_text(d, (W - M, y + 6), f"{L:,} mm".replace(",", "."), lab(34, "Bold"), CAR_COL[c["key"]], anchor="ra")
+        y += 56
+        w = int(full * L / 4110)
+        paste_round(img, photo(c["key"], w, ph, "samping"), (M, y), 12)
+        d.rectangle((M, y + ph + 6, M + w, y + ph + 14), fill=CAR_COL[c["key"]])
+        y += ph + 36
+    ls = wrap(d, "Lebar foto = panjang bodi. Jarak sumbu roda: Calya & Sigra 2.525 mm, Brio 2.405 mm. "
+                 "Brio lebih pendek tapi 2,5 cm lebih lebar.", body(27), W - 2 * M)
     for ln in ls:
-        draw_text(d, (M, y), ln, body(30), TXT)
-        y += 44
+        draw_text(d, (M, y), ln, body(27), TXT)
+        y += 38
     footer(d)
     return img
 
 
 def s_price(i, n):
     img, d = canvas(i, n)
-    y = title(d, 150, "HARGA OTR JAKARTA", "HARGA PER\nKURSI", 110)
+    y = title(d, 140, "HARGA OTR JAKARTA", "HARGA PER\nKURSI", 104)
     seats = {"calya": 7, "sigra": 7, "brio": 5}
     per = [c["harga"] / seats[c["key"]] for c in CARS]
     mx = max(per)
-    x0 = M + 210
-    full = W - M - x0 - 210
-    y += 70
+    tw, th = 300, 190
+    x0 = M + tw + 30
+    full = W - M - x0 - 170
+    y += 50
     for k, c in enumerate(CARS):
-        draw_text(d, (M, y), c["nama"].split(" ", 1)[1].upper(), disp(56), TXT)
-        draw_text(d, (M, y + 58), f"{rp(c['harga'])} / {seats[c['key']]} kursi", lab(24, "Regular"), MUTED)
+        paste_round(img, photo(c["key"], tw, th, "depan"), (M, y), 12)
+        draw_text(d, (x0, y + 6), short(c), disp(52), TXT)
+        draw_text(d, (x0, y + 60), f"{rp(c['harga'])} / {seats[c['key']]} kursi", lab(24, "Regular"), MUTED)
         w = full * per[k] / mx
-        d.rounded_rectangle((x0 + 80, y + 10, x0 + 80 + w, y + 70), radius=4, fill=CAR_COL[c["key"]])
-        draw_text(d, (x0 + 80 + w + 16, y + 40), rp(per[k]), lab(36, "Bold"), TXT, anchor="lm")
-        y += 150
-    y += 30
-    d.rounded_rectangle((M, y, W - M, y + 170), radius=16, fill=SURF)
+        d.rounded_rectangle((x0, y + 110, x0 + w, y + 170), radius=4, fill=CAR_COL[c["key"]])
+        draw_text(d, (x0 + w + 14, y + 140), rp(per[k]), lab(34, "Bold"), TXT, anchor="lm")
+        y += th + 34
+    y += 6
     ls = wrap(d, f"Per kursi, Sigra paling murah ({rp(per[1])}). Brio Satya E CVT "
-                 f"{rp(per[2] - per[0])} lebih mahal per kursi dari Calya.", body(30, "Medium"), W - 2 * M - 70)
-    yy = y + 36
-    for ln in ls:
-        draw_text(d, (M + 36, yy), ln, body(30, "Medium"), TXT)
-        yy += 44
+                 f"{rp(per[2] - per[0])} lebih mahal per kursi dari Calya.", body(28, "Medium"), W - 2 * M - 70)
+    d.rounded_rectangle((M, y, W - M, y + 44 + len(ls) * 40), radius=16, fill=SURF)
+    for j, ln in enumerate(ls):
+        draw_text(d, (M + 36, y + 22 + j * 40), ln, body(28, "Medium"), TXT)
     footer(d, "HARGA OTR JAKARTA DES 2026 (AUTO2000, DAIHATSU.CO.ID, MOLADIN) · BISA BEDA PER DEALER")
     return img
 
 
 def s_verdict(i, n):
     img, d = canvas(i, n)
-    y = title(d, 150, "KESIMPULAN", "PILIH YANG\nMANA?", 110)
-    y += 30
+    y = title(d, 140, "KESIMPULAN", "PILIH YANG MANA?", 96)
+    y += 24
     picks = [
-        ("calya", "PILIH CALYA", "Mau 7 kursi dengan logo Toyota dan jaringan bengkel Toyota. "
-                                 "Teknisnya sama dengan Sigra, bedanya di tampilan dan harga."),
-        ("sigra", "PILIH SIGRA", "Mau 7 kursi paling hemat. Varian 1.2 R facelift sudah dapat head unit "
-                                 "Android Auto & Apple CarPlay, harganya lebih murah dari Calya G AT."),
+        ("calya", "PILIH CALYA", "Mau 7 kursi berlogo Toyota & jaringan bengkel Toyota. "
+                                 "Teknisnya sama dengan Sigra."),
+        ("sigra", "PILIH SIGRA", "Mau 7 kursi paling hemat, plus head unit Android Auto & CarPlay "
+                                 "di 1.2 R facelift."),
         ("brio", "PILIH BRIO SATYA", "Jarang bawa lebih dari 5 orang. Torsi sedikit lebih besar, CVT, "
-                                     "bodi pendek yang gampang parkir."),
+                                     "gampang parkir."),
     ]
+    ch = (H - 120 - y - 2 * 20) // 3
+    pw = 380
     for key, head, txt in picks:
-        ls = wrap(d, txt, body(28), W - 2 * M - 70)
-        h = 80 + len(ls) * 40 + 20
-        d.rounded_rectangle((M, y, W - M, y + h), radius=16, fill=SURF)
-        d.rounded_rectangle((M, y, M + 12, y + h), radius=6, fill=CAR_COL[key])
-        draw_text(d, (M + 40, y + 24), head, disp(54), CAR_COL[key])
-        yy = y + 86
-        for ln in ls:
-            draw_text(d, (M + 40, yy), ln, body(28), TXT)
-            yy += 40
-        y += h + 22
+        d.rounded_rectangle((M, y, W - M, y + ch), radius=16, fill=SURF)
+        paste_round(img, photo(key, pw, ch, "depan"), (W - M - pw, y), 16)
+        fade(img, (W - M - pw, y, W - M - pw + 140, y + ch), "left", 255)
+        d.rounded_rectangle((M, y, M + 12, y + ch), radius=6, fill=CAR_COL[key])
+        draw_text(d, (M + 40, y + 28), head, disp(56), CAR_COL[key])
+        yy = y + 100
+        for ln in wrap(d, txt, body(27), W - 2 * M - pw - 60):
+            draw_text(d, (M + 40, yy), ln, body(27), TXT)
+            yy += 38
+        y += ch + 20
     footer(d)
     return img
 
 
 def s_cta(i, n):
     img, d = canvas(i, n)
-    draw_text(d, (M, 200), "GILIRAN KAMU", lab(34, "SemiBold"), ACC)
-    y = 250
-    for line in ("KALAU BUDGET", "RP190 JUTA,", "PILIH MANA?"):
-        draw_text(d, (M, y), line, disp(150), TXT)
-        y += 138
-    y += 50
-    x = M
-    for c in CARS:
-        o = c["nama"].split(" ", 1)[1].upper()
-        f = lab(36, "SemiBold")
-        w = text_w(d, o, f) + 56
-        d.rounded_rectangle((x, y, x + w, y + 70), radius=35, outline=CAR_COL[c["key"]], width=3)
-        draw_text(d, (x + w / 2, y + 35), o, f, TXT, anchor="mm")
-        x += w + 20
-    y += 140
-    for line in ("Jawab di komentar.", "Save buat bahan pertimbangan, share ke yang lagi cari mobil."):
+    draw_text(d, (M, 150), "GILIRAN KAMU", lab(34, "SemiBold"), ACC)
+    y = 196
+    for line in ("BUDGET RP190 JUTA,", "PILIH MANA?"):
+        draw_text(d, (M, y), line, disp(126), TXT)
+        y += 116
+    y += 40
+    pw, ph = (W - 2 * M - 40) // 3, 330
+    for k, c in enumerate(CARS):
+        x = M + k * (pw + 20)
+        paste_round(img, photo(c["key"], pw, ph, "depan"), (x, y), 14)
+        fade(img, (x, y + ph - 110, x + pw, y + ph), "bottom", 235)
+        draw_text(d, (x + pw / 2, y + ph - 44), short(c), disp(46), TXT, anchor="mm")
+        d.rounded_rectangle((x, y + ph - 8, x + pw, y + ph), radius=3, fill=CAR_COL[c["key"]])
+    y += ph + 60
+    for line in ("Jawab di komentar.", "Save & share ke yang lagi cari mobil keluarga."):
         draw_text(d, (M, y), line, body(32, "Medium"), TXT)
-        y += 50
-    d.rounded_rectangle((M, H - 300, W - M, H - 160), radius=18, fill=ACC)
-    draw_text(d, (W / 2, H - 230), "FOLLOW " + B.data["handle"].upper(), disp(84), BG, anchor="mm")
+        y += 48
+    d.rounded_rectangle((M, H - 290, W - M, H - 160), radius=18, fill=ACC)
+    draw_text(d, (W / 2, H - 225), "FOLLOW " + B.data["handle"].upper(), disp(80), BG, anchor="mm")
     footer(d)
     return img
 
 
 SLIDES = [s_cover, s_twin,
-          s_table("mesin", "DAPUR PACU", "MESIN &\nTRANSMISI"),
+          s_table("mesin", "DAPUR PACU", "MESIN & TRANSMISI"),
           s_size,
-          s_table("kaki", "DIMENSI, SASIS & KABIN", "DATA\nLENGKAP"),
+          s_table("kaki", "DIMENSI, SASIS & KABIN", "DATA LENGKAP"),
           s_price, s_verdict, s_cta]
 
 
