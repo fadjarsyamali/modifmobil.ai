@@ -1,5 +1,6 @@
 """python -m modifmobil auto <command>
 
+  models                      daftar model Gemini yang tersedia untuk API key kamu
   trends                      ranking mobil (Google Trends Indonesia, atau rotasi)
   generate [--car "Toyota Avanza"]   cari foto -> edit Gemini -> carousel + caption (tanpa posting)
   publish <post_dir> [--dry-run]     posting carousel yang sudah jadi ke Instagram
@@ -19,6 +20,7 @@ def add_parser(sub):
     a = sub.add_parser("auto", help="otomasi: tren -> gambar AI -> carousel -> Instagram",
                        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     s = a.add_subparsers(dest="auto_cmd", required=True)
+    s.add_parser("models")
     t = s.add_parser("trends")
     t.add_argument("--offline", action="store_true")
     for name in ("generate", "run"):
@@ -35,7 +37,23 @@ def add_parser(sub):
 
 
 def main(a):
+    from .gemini import FatalGeminiError
+    try:
+        _main(a)
+    except FatalGeminiError as e:
+        raise SystemExit(f"\nGemini menolak permintaan (tidak akan beres dengan dicoba ulang):\n{e}\n"
+                         "Cek GEMINI_API_KEY, billing, dan nama model (python -m modifmobil auto models).")
+
+
+def _main(a):
     cfg = load_config()
+    if a.auto_cmd == "models":
+        from .gemini import list_models, model
+        names = list_models()
+        print("\n".join(sorted(names)))
+        g = cfg["gemini"]
+        print(f"\nDipakai -> vision: {model('vision', g['vision_model'])} | edit gambar: {model('image', g['edit_model'])}")
+        return
     if a.auto_cmd == "trends":
         from .trends import rank_cars
         cars, src = rank_cars(cfg, offline=a.offline)

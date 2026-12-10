@@ -61,10 +61,11 @@ search:
     belakang_samping: ["{car} rear three quarter view", "{car} tampak belakang samping"]
   min_angles: 3              # minimal sisi yang harus ketemu; kurang dari ini -> coba mobil lain
 
-# 6. GEMINI. Cek nama model terbaru di ai.google.dev kalau ada versi baru.
+# 6. GEMINI. "auto" = pilih model terbaru yang tersedia untuk API key kamu.
+#    Lihat daftar: python -m modifmobil auto models   — lalu boleh isi nama persis di sini.
 gemini:
-  edit_model: gemini-2.5-flash-image     # edit gambar ("Nano Banana")
-  vision_model: gemini-2.5-flash         # memilah foto & mencari posisi part
+  edit_model: auto        # edit gambar (model Gemini "...image...")
+  vision_model: auto      # memilah foto & mencari posisi part (model "...flash...")
   aspect_ratio: "4:5"
 
 # 7. CAROUSEL. API Instagram membatasi carousel maks 10 gambar.

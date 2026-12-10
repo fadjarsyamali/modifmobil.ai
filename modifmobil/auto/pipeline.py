@@ -59,6 +59,8 @@ def find_stock_photos(cfg: AutoConfig, car: str, work: Path, offline_dir: Path |
     for url, p in pool.items():
         try:
             c = gemini.classify(p, car, g["vision_model"])
+        except gemini.FatalGeminiError:
+            raise
         except Exception as e:  # noqa: BLE001
             print(f"    ! cek foto gagal: {e}")
             continue
@@ -116,6 +118,8 @@ def generate(cfg: AutoConfig, cand: dict, offline_dir: Path | None = None, trend
                 _fake_edit(before, after)
             else:
                 gemini.edit(before, prompts[angle], after, g["edit_model"], g.get("aspect_ratio", "4:5"))
+        except gemini.FatalGeminiError:
+            raise
         except Exception as e:  # noqa: BLE001 — one failed angle shouldn't kill the post
             print(f"  ! edit {angle} gagal: {e}")
             before.unlink(missing_ok=True)
@@ -136,6 +140,8 @@ def generate(cfg: AutoConfig, cand: dict, offline_dir: Path | None = None, trend
         for state in ("before", "after"):
             try:
                 found = {} if offline_dir else gemini.locate(img_dir / f"{state}_{angle}.jpg", items, g["vision_model"])
+            except gemini.FatalGeminiError:
+                raise
             except Exception as e:  # noqa: BLE001
                 print(f"  ! deteksi {state} {angle} gagal: {e}")
                 found = {}

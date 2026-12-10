@@ -56,5 +56,10 @@ def download(url: str, dest_dir: Path, min_width: int = 640) -> Path | None:
         return None
     dest_dir.mkdir(parents=True, exist_ok=True)
     p = dest_dir / (hashlib.sha1(url.encode()).hexdigest()[:12] + ".jpg")
+    if img.mode in ("P", "LA", "RGBA", "PA"):
+        rgba = img.convert("RGBA")
+        bg = Image.new("RGB", rgba.size, (255, 255, 255))
+        bg.paste(rgba, mask=rgba.getchannel("A"))
+        img = bg
     img.convert("RGB").save(p, quality=93)
     return p

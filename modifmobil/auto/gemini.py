@@ -5,6 +5,7 @@ Uses the official `google-genai` SDK (pip install google-genai) with GEMINI_API_
 from __future__ import annotations
 
 import json
+import re
 import time
 from io import BytesIO
 from pathlib import Path
@@ -32,16 +33,79 @@ def _img(path: Path, max_side: int = 1536) -> Image.Image:
     return im
 
 
+class FatalGeminiError(RuntimeError):
+    """Error that retrying or trying another photo won't fix (bad key, unknown model, ...)."""
+
+
+def _status(e: Exception) -> int | None:
+    code = getattr(e, "code", None) or getattr(e, "status_code", None)
+    try:
+        return int(code)
+    except (TypeError, ValueError):
+        m = re.match(r"\s*(\d{3})\b", str(e))
+        return int(m.group(1)) if m else None
+
+
 def _retry(fn, tries: int = 3):
     for i in range(tries):
         try:
             return fn()
-        except Exception as e:  # noqa: BLE001 — rate limits / transient 5xx
+        except Exception as e:  # noqa: BLE001
+            code = _status(e)
+            if code in (400, 401, 403, 404):  # not transient: stop now
+                raise FatalGeminiError(str(e)[:400]) from e
             if i == tries - 1:
                 raise
             wait = 8 * (i + 1)
-            print(f"    ! Gemini error ({type(e).__name__}); ulang dalam {wait}s")
+            print(f"    ! Gemini error ({code or type(e).__name__}); ulang dalam {wait}s")
             time.sleep(wait)
+
+
+# --------------------------------------------------------------------------- model choice
+_chosen: dict[str, str] = {}
+
+
+def list_models() -> list[str]:
+    client, _ = _sdk()
+    names = []
+    for m in client.models.list():
+        actions = getattr(m, "supported_actions", None) or getattr(m, "supported_generation_methods", None) or []
+        if actions and "generateContent" not in actions:
+            continue
+        names.append(m.name.removeprefix("models/"))
+    return names
+
+
+def _version(name: str) -> float:
+    m = re.search(r"gemini-(\d+(?:\.\d+)?)", name)
+    return float(m.group(1)) if m else 0.0
+
+
+def model(kind: str, configured: str | None) -> str:
+    """kind = 'vision' | 'image'. `configured` = name from auto.yaml or 'auto'.
+    If the configured model isn't offered to this API key, pick the newest suitable one."""
+    if kind in _chosen:
+        return _chosen[kind]
+    names = list_models()
+    if configured and configured != "auto" and configured in names:
+        _chosen[kind] = configured
+        return configured
+    if kind == "image":
+        pool = [n for n in names if n.startswith("gemini") and "image" in n]
+        rank = lambda n: (_version(n), "flash" in n, "preview" not in n)  # noqa: E731 — newest, cheaper, stable
+    else:
+        bad = ("image", "tts", "audio", "live", "embedding", "thinking", "computer", "robotics", "native")
+        pool = [n for n in names if n.startswith("gemini") and "flash" in n and not any(b in n for b in bad)]
+        rank = lambda n: (_version(n), "preview" not in n and "exp" not in n, "lite" not in n)  # noqa: E731
+    if not pool:
+        raise FatalGeminiError(f"Tidak ada model Gemini untuk '{kind}' di akun ini. Tersedia: {', '.join(names)}")
+    best = max(pool, key=rank)
+    if configured and configured != "auto":
+        print(f"    ! model {configured} tidak tersedia, pakai {best}")
+    else:
+        print(f"    model {kind}: {best}")
+    _chosen[kind] = best
+    return best
 
 
 def _json(resp) -> dict | list:
@@ -62,24 +126,26 @@ Angle meanings: depan=straight front, depan_samping=front three-quarter, samping
 belakang=straight rear, belakang_samping=rear three-quarter."""
 
 
-def classify(path: Path, car: str, model: str) -> dict:
+def classify(path: Path, car: str, model_name: str) -> dict:
     client, types = _sdk()
+    name = model("vision", model_name)
     resp = _retry(lambda: client.models.generate_content(
-        model=model, contents=[_img(path, 768), CLASSIFY.format(car=car, angles=ANGLES)],
+        model=name, contents=[_img(path, 768), CLASSIFY.format(car=car, angles=ANGLES)],
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0)))
     out = _json(resp)
     return out[0] if isinstance(out, list) else out
 
 
 # --------------------------------------------------------------------------- edit
-def edit(src: Path, prompt: str, dest: Path, model: str, aspect: str = "4:5") -> Path:
+def edit(src: Path, prompt: str, dest: Path, model_name: str, aspect: str = "4:5") -> Path:
     client, types = _sdk()
+    name = model("image", model_name)
     try:
         cfg = types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"],
                                           image_config=types.ImageConfig(aspect_ratio=aspect))
     except (AttributeError, TypeError):  # older SDK without ImageConfig
         cfg = types.GenerateContentConfig(response_modalities=["TEXT", "IMAGE"])
-    resp = _retry(lambda: client.models.generate_content(model=model, contents=[_img(src), prompt], config=cfg))
+    resp = _retry(lambda: client.models.generate_content(model=name, contents=[_img(src), prompt], config=cfg))
     for cand in resp.candidates or []:
         for part in (cand.content.parts if cand.content else []) or []:
             if getattr(part, "inline_data", None) and part.inline_data.data:
@@ -96,12 +162,13 @@ Omit a key if it is not visible.
 {items}"""
 
 
-def locate(path: Path, items: dict[str, str], model: str) -> dict[str, list[float]]:
+def locate(path: Path, items: dict[str, str], model_name: str) -> dict[str, list[float]]:
     """items = {key: description}. Returns {key: [x0, y0, x1, y1]} in 0..1."""
     client, types = _sdk()
+    name = model("vision", model_name)
     listing = "\n".join(f'- "{k}": {v}' for k, v in items.items())
     resp = _retry(lambda: client.models.generate_content(
-        model=model, contents=[_img(path), LOCATE.format(items=listing)],
+        model=name, contents=[_img(path), LOCATE.format(items=listing)],
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0)))
     out = {}
     for it in _json(resp) or []:
