@@ -49,18 +49,26 @@ def _status(e: Exception) -> int | None:
         return int(m.group(1)) if m else None
 
 
-def _retry(fn, tries: int = 3):
+def _retry(fn, tries: int = 5):
     for i in range(tries):
         try:
             return fn()
         except Exception as e:  # noqa: BLE001
-            code = _status(e)
+            code, msg = _status(e), str(e)
             if code in (400, 401, 403, 404):  # not transient: stop now
-                raise FatalGeminiError(str(e)[:400]) from e
+                raise FatalGeminiError(msg[:400]) from e
+            if code == 429:
+                if re.search(r"PerDay|per day|limit: 0\b", msg, re.I):
+                    raise FatalGeminiError(
+                        "Kuota Gemini habis (batas harian, atau model ini tidak punya kuota di tier gratis). "
+                        "Aktifkan billing di aistudio.google.com atau tunggu besok.\n" + msg[:300]) from e
+                m = re.search(r"retryDelay['\"]?\s*:\s*['\"]?(\d+(?:\.\d+)?)s", msg)
+                wait = float(m.group(1)) + 2 if m else 30 * (i + 1)
+            else:
+                wait = 8 * (i + 1)
             if i == tries - 1:
                 raise
-            wait = 8 * (i + 1)
-            print(f"    ! Gemini error ({code or type(e).__name__}); ulang dalam {wait}s")
+            print(f"    ! Gemini {code or type(e).__name__}: tunggu {wait:.0f}s lalu ulang", flush=True)
             time.sleep(wait)
 
 
@@ -123,9 +131,10 @@ def _json(resp) -> dict | list:
 
 
 # --------------------------------------------------------------------------- classify
-CLASSIFY = """You check candidate photos for an Instagram post about the car "{car}".
-Answer in JSON only:
-{{"is_target_car": bool,   // really a {car} (correct model & generation look-alike is OK), one car, whole car visible
+CLASSIFY = """You check {n} candidate photos (Photo 1 .. Photo {n}, in order) for an Instagram post
+about the car "{car}". Answer in JSON only: a list with exactly one object per photo, in the same order:
+{{"photo": <number>,
+  "is_target_car": bool,   // really a {car} (correct model & generation look-alike is OK), one car, whole car visible
   "is_stock": bool,        // factory look: no body kit, no aftermarket wheels, no wrap
   "angle": one of {angles} or "other",
   "side": "left" | "right" | "center",   // which side of the car faces the camera
@@ -135,14 +144,24 @@ Angle meanings: depan=straight front, depan_samping=front three-quarter, samping
 belakang=straight rear, belakang_samping=rear three-quarter."""
 
 
-def classify(path: Path, car: str, model_name: str) -> dict:
+def classify_batch(paths: list[Path], car: str, model_name: str) -> list[dict]:
+    """Check several photos in ONE request (saves quota). Returns one dict per path, same order."""
     client, types = _sdk()
     name = model("vision", model_name)
+    contents: list = [CLASSIFY.format(car=car, angles=ANGLES, n=len(paths))]
+    for i, p in enumerate(paths, 1):
+        contents += [f"Photo {i}:", _img(p, 640)]
     resp = _retry(lambda: client.models.generate_content(
-        model=name, contents=[_img(path, 768), CLASSIFY.format(car=car, angles=ANGLES)],
+        model=name, contents=contents,
         config=types.GenerateContentConfig(response_mime_type="application/json", temperature=0)))
     out = _json(resp)
-    return out[0] if isinstance(out, list) else out
+    out = out if isinstance(out, list) else [out]
+    by_num = {int(o.get("photo", i + 1)): o for i, o in enumerate(out) if isinstance(o, dict)}
+    return [by_num.get(i, {}) for i in range(1, len(paths) + 1)]
+
+
+def classify(path: Path, car: str, model_name: str) -> dict:
+    return classify_batch([path], car, model_name)[0]
 
 
 # --------------------------------------------------------------------------- edit

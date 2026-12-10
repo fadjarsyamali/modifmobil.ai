@@ -7,7 +7,6 @@ whole flow can be tested without API keys: photos come from a local folder named
 from __future__ import annotations
 
 import shutil
-from concurrent.futures import ThreadPoolExecutor, as_completed
 from datetime import datetime
 from pathlib import Path
 
@@ -23,7 +22,7 @@ from . import gemini
 from .config import WORK_DIR, AutoConfig, add_history
 from .search import download, image_urls
 
-CHECK_WORKERS = 6
+CHECK_BATCH = 8
 ANGLE_ORDER = ["depan", "depan_samping", "samping", "belakang", "belakang_samping"]
 
 
@@ -58,37 +57,30 @@ def find_stock_photos(cfg: AutoConfig, car: str, work: Path, offline_dir: Path |
                 if p:
                     pool[url] = p
     total = len(pool)
-    print(f"    {total} foto kandidat diunduh, dicek Gemini ({CHECK_WORKERS} sekaligus)…", flush=True)
+    print(f"    {total} foto kandidat diunduh, dicek Gemini ({CHECK_BATCH} foto per permintaan)…", flush=True)
     best: dict[str, tuple[float, str, Path]] = {}
-
-    def check(item):
-        url, p = item
-        return url, p, gemini.classify(p, car, g["vision_model"])
-
-    gemini.model("vision", g["vision_model"])  # choose once, before the threads start
-    done = 0
-    with ThreadPoolExecutor(max_workers=CHECK_WORKERS) as ex:
-        futures = [ex.submit(check, it) for it in pool.items()]
-        for fut in as_completed(futures):
-            done += 1
-            try:
-                url, p, c = fut.result()
-            except gemini.FatalGeminiError:
-                for f in futures:
-                    f.cancel()
-                raise
-            except Exception as e:  # noqa: BLE001
-                print(f"    [{done}/{total}] gagal: {str(e)[:120]}", flush=True)
-                continue
+    items = list(pool.items())
+    for start in range(0, total, CHECK_BATCH):
+        chunk = items[start:start + CHECK_BATCH]
+        try:
+            results = gemini.classify_batch([p for _, p in chunk], car, g["vision_model"])
+        except gemini.FatalGeminiError:
+            raise
+        except Exception as e:  # noqa: BLE001
+            print(f"    [{start + len(chunk)}/{total}] gagal: {str(e)[:150]}", flush=True)
+            continue
+        labels = []
+        for (url, p), c in zip(chunk, results):
             a = c.get("angle")
             ok = a in ANGLE_ORDER and c.get("is_target_car") and c.get("is_stock") and c.get("clean")
-            print(f"    [{done}/{total}] {a if ok else 'ditolak'}", flush=True)
+            labels.append(a if ok else "x")
             if not ok:
                 continue
             w = Image.open(p).width
             score = float(c.get("quality", 3)) * 10 + (6 if c.get("side") in (prefer, "center") else 0) + min(w / 400, 5)
             if a not in best or score > best[a][0]:
                 best[a] = (score, url, p)
+        print(f"    [{start + len(chunk)}/{total}] {' '.join(labels)}", flush=True)
     print(f"    sisi ketemu: {', '.join(a for a in ANGLE_ORDER if a in best) or '-'}", flush=True)
     return {a: {"path": p, "source": url} for a, (_, url, p) in best.items()}
 
