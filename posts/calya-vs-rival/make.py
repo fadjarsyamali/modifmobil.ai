@@ -77,7 +77,7 @@ EXTS = (".jpg", ".jpeg", ".png", ".webp")
 
 
 def photo_path(key: str, view: str | None = None):
-    names = ([f"{key}_{view}"] if view else []) + [key]
+    names = ([f"{key}_{view}"] if view else []) + [key, f"{key}_depan"]
     for nm in names:
         for e in EXTS:
             p = IMG_DIR / f"{nm}{e}"
@@ -271,7 +271,7 @@ def s_size(i, n):
         paste_round(img, photo(c["key"], w, ph, "samping"), (M, y), 12)
         d.rectangle((M, y + ph + 6, M + w, y + ph + 14), fill=CAR_COL[c["key"]])
         y += ph + 36
-    ls = wrap(d, "Lebar foto = panjang bodi. Jarak sumbu roda: Calya & Sigra 2.525 mm, Brio 2.405 mm. "
+    ls = wrap(d, "Panjang garis di bawah foto = panjang bodi. Jarak sumbu roda: Calya & Sigra 2.525 mm, Brio 2.405 mm. "
                  "Brio lebih pendek tapi 2,5 cm lebih lebar.", body(27), W - 2 * M)
     for ln in ls:
         draw_text(d, (M, y), ln, body(27), TXT)
