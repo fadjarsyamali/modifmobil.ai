@@ -40,3 +40,10 @@ kaki_sama: "Ketiganya sama: suspensi depan MacPherson strut, belakang torsion be
 # Atur crop per foto (opsional):
 # foto:
 #   calya_depan: {focus: [0.5, 0.55], zoom: 1.1}
+
+# Harga semua varian (OTR Jakarta, juta Rp). Calya: auto2000 (terendah & tertinggi), zigwheels (tengah);
+# Sigra: daihatsu.co.id; Brio Satya: zigwheels / gridoto / moladin.
+varian_harga:
+  calya: [[E MT STD, 170.2], [E MT, 173.6], [G MT, 179.3], [G AT, 193.2]]
+  sigra: [[1.0 D MT, 144.2], [1.0 M MT, 154.8], [1.2 X MT, 162.5], [1.2 R MT, 171.2], [1.2 X AT, 175.8], [1.2 R AT, 186.0]]
+  brio:  [[S MT, 170.4], [S CVT, 184.5], [E MT, 185.5], [E CVT, 206.7]]
