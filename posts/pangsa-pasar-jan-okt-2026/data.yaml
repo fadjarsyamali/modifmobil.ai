@@ -1,0 +1,21 @@
+# Wholesales GAIKINDO (pabrik -> diler), Januari–Oktober 2026.
+# Sumber: GAIKINDO via uzone.id (14 Nov 2026), Bisnis.com, Autofun, oto.com; 2025 via Tempo/Jakarta Post.
+periode: "JANUARI–OKTOBER 2026"
+total: 760476
+penumpang: 551906
+niaga: 208570
+merek:   # 10 besar
+  - {nama: Toyota,            unit: 221358, asal: Jepang}
+  - {nama: Daihatsu,          unit: 123214, asal: Jepang}
+  - {nama: Suzuki,            unit: 59328,  asal: Jepang}
+  - {nama: Mitsubishi Motors, unit: 52153,  asal: Jepang}
+  - {nama: BYD,               unit: 50366,  asal: China}
+  - {nama: Mitsubishi Fuso,   unit: 37256,  asal: Jepang}
+  - {nama: Honda,             unit: 33381,  asal: Jepang}
+  - {nama: Jaecoo,            unit: 30748,  asal: China}
+  - {nama: Isuzu,             unit: 26094,  asal: Jepang}
+  - {nama: Hino,              unit: 23769,  asal: Jepang}
+pembanding:   # pangsa sebelumnya -> sekarang
+  - {nama: Toyota,     dulu: 31.2, kini: 29.1, ket: "2025 setahun → Jan–Okt 2026"}
+  - {nama: BYD,        dulu: 5.8,  kini: 6.6,  ket: "2025 setahun → Jan–Okt 2026"}
+  - {nama: Grup Astra, dulu: 52.3, kini: 49.0, ket: "Jan–Okt 2025 → Jan–Okt 2026"}
